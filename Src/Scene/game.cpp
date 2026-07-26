@@ -72,7 +72,7 @@ void Game_Initialize()
 	GamePlayerBullet_Initialize();
 	GameEnemy_Initialize();
 	GameExplosion_Initialize();
-	Danmaku_Initalize();
+	Danmaku_Initialize();
 	g_AccumulatedTime = 0.0f;
 
 #ifdef _DEBUG

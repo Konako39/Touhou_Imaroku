@@ -68,6 +68,8 @@ void Danmaku_Fire(BulletKind kind, const XMFLOAT4& color,
 		return;
 	}
 	EnemyBullet& b = g_Bullets[g_Count++];
+	b.x = x;
+	b.y = y;
 	b.angle = angle;
 	b.speed = speed;
 	b.accel = accel;
@@ -117,7 +119,7 @@ void Danmaku_FireRing(BulletKind kind, const XMFLOAT4& color,
 //弹幕更新
 //--------------------------------
 void Danmaku_Update(float delta_time) {
-	for (int i;i < g_Count;++i) {
+	for (int i=0;i < g_Count;++i) {
 		EnemyBullet& b = g_Bullets[i];
 		b.angle += b.turn * delta_time;//先改方向
 		b.speed += b.accel * delta_time;//再改速率

@@ -18,7 +18,7 @@ enum BulletKind {
 	//真是优雅的写法（👍）
 };
 
-void Danmaku_Initalize();
+void Danmaku_Initialize();
 void Danmaku_Finalize();
 void Danmaku_Update(float delta_time);
 void Danmaku_Draw();
