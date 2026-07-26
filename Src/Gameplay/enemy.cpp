@@ -150,10 +150,55 @@ void GameEnemy_Update(float delta_time)
 	for (int i = 0; i < g_Count; ++i) {
 		UpdateEnemyPosition(g_Enemies[i], delta_time);
 
+		//---开火---
+		Enemy& e = g_Enemies[i];
+		const EnemySpriteInfo& info2 = g_Info[e.type];
+		const float cx = e.x + info2.width * 0.5f;   // 炮口 = 敌人【中心】
+		const float cy = e.y + info2.height * 0.5f;   // （敌人还是左上角存坐标，所以要加半个）
+		e.fire_tiemr -= delta_time;//冷却时间
+		if (e.fire_tiemr <= 0.0f) {
+			if (e.type == EnemyType_NormalMonster) {
+				// ----杂鱼：自机狙 红弹 小玉---
+				Danmaku_FireNWay(
+					KBulletSmall,
+					{ 1.0f,0.3f,0.3f,1.0f },//红色
+					cx, cy,					//炮口
+					Danmaku_AngleToPlayer(cx, cy),//自机狙
+					15.0f * 3.14159265f / 180.0f,//间隔15° 转成弧度
+					3,							//3发
+					260.0f);				//260px/s 速度
+				e.fire_tiemr = 1.2f;		//冷却时间 下次开火1.2f以后
+			}
+			else {
+				//----中型怪：全方位，青弹，悬停期间打,中玉
+				if (e.state == EnemyState_Normal) {
+				//存活时间当整圈偏转，每圈转一点让他转起来
+					const float t = Game_GetAccumulatedTime() - e.create_time;
+					Danmaku_FireRing(
+						KBulletMid,
+						{ 0.4f, 0.9f, 1.0f, 1.0f },        // 青色
+						cx, cy,
+						t * 0.7f,                          // 起始偏转随时间增长 = 旋转
+														   // 0就是完全重合的弹环
+						24,                                // 24 发均分 360°（每发间隔 15°）
+						200.0f);
+					e.fire_tiemr = 0.8f;
+					//0.8秒的冷却 0.7的偏转 弧度就是约32° 0.7*0.8=0.56
+					//一圈24发，每发间隔360/24=15°如果度数刚好15°会重合看不出来在转
+					//如果是15/k 那就会形成k条清晰的螺旋臂
+
+				}
+				else {
+					e.fire_tiemr = 0.3f;//0.3秒检查一次状态是否为normal
+				}
+
+			}
+		
+		}
 
 
 
-		//出界判定
+		//出界判定 老代码
 		const EnemySpriteInfo& info = g_Info[g_Enemies[i].type];
 		if (g_Enemies[i].y > PLAYFIELD_BOTTOM + PLAYFIELD_MARGIN ||      // 从下边飞走了
 			g_Enemies[i].y + info.height < PLAYFIELD_TOP - PLAYFIELD_MARGIN) { // 从上边飞走了

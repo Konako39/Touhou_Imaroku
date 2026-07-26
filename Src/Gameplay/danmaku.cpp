@@ -56,7 +56,17 @@ void Danmaku_ClearAll() {
 
 void Danmaku_Fire(BulletKind kind, const XMFLOAT4& color,
 	float x, float y, float angle, float speed, float accel, float turn) {
-	if (g_Count >= kBulletMax) return;
+	if (g_Count >= kBulletMax)
+	{
+#ifdef _DEBUG
+		static bool s_warned = false; // 只警告一次
+		if (!s_warned) {
+			OutputDebugStringA("!!! 弹池满了 (4096) !!!\n");
+			s_warned = true;
+		}
+#endif
+		return;
+	}
 	EnemyBullet& b = g_Bullets[g_Count++];
 	b.angle = angle;
 	b.speed = speed;
@@ -97,7 +107,7 @@ void Danmaku_FireRing(BulletKind kind, const XMFLOAT4& color,
 	float x, float y, float offset_rad, int n, float speed,
 	float accel, float turn) {
 	const float step = 6.28318530f / n;   // 2π / n。整圈均分成 n 份
-	for (int i = 0;i < n;++i) {
+	for (int i = 0 ; i < n; ++i) {
 		Danmaku_Fire(kind, color, x, y, offset_rad + step * i, speed, accel, turn);
 	}
 
