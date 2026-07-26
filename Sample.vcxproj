@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}</ProjectGuid>
+    <RootNamespace>Sample</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <ProjectName>Sample</ProjectName>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup>
+    <OutDir>$(ProjectDir)bin\$(Configuration)\</OutDir>
+    <IntDir>$(ProjectDir)obj\$(Configuration)\</IntDir>
+    <PreferredToolArchitecture>x64</PreferredToolArchitecture>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <LocalDebuggerWorkingDirectory>$(ProjectDir)</LocalDebuggerWorkingDirectory>
+    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <LocalDebuggerWorkingDirectory>$(ProjectDir)</LocalDebuggerWorkingDirectory>
+    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>false</SDLCheck>
+      <PreprocessorDefinitions>_DEBUG;_WINDOWS;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>false</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>$(ProjectDir)Src\Main;$(ProjectDir)Src\Core;$(ProjectDir)Src\Input;$(ProjectDir)Src\Animation;$(ProjectDir)Src\Collision;$(ProjectDir)Src\Scene;$(ProjectDir)Src\Gameplay;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <MultiProcessorCompilation>false</MultiProcessorCompilation>
+    </ClCompile>
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>false</SDLCheck>
+      <PreprocessorDefinitions>NDEBUG;_WINDOWS;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>false</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>$(ProjectDir)Src\Main;$(ProjectDir)Src\Core;$(ProjectDir)Src\Input;$(ProjectDir)Src\Animation;$(ProjectDir)Src\Collision;$(ProjectDir)Src\Scene;$(ProjectDir)Src\Gameplay;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="Src\Gameplay\danmaku.cpp" />
+    <ClCompile Include="Src\Main\main.cpp" />
+    <ClCompile Include="Src\Main\application.cpp" />
+    <ClCompile Include="Src\Core\direct3d.cpp" />
+    <ClCompile Include="Src\Core\shader.cpp" />
+    <ClCompile Include="Src\Core\sprite.cpp" />
+    <ClCompile Include="Src\Core\textureManager.cpp" />
+    <ClCompile Include="Src\Core\WICTextureLoader11.cpp" />
+    <ClCompile Include="Src\Input\keyboard.cpp" />
+    <ClCompile Include="Src\Input\input_keyboard.cpp" />
+    <ClCompile Include="Src\Input\mouse.cpp" />
+    <ClCompile Include="Src\Input\input_mouse.cpp" />
+    <ClCompile Include="Src\Animation\animationFlip.cpp" />
+    <ClCompile Include="Src\Collision\collision.cpp" />
+    <ClCompile Include="Src\Collision\DEBUG.cpp" />
+    <ClCompile Include="Src\Scene\scene.cpp" />
+    <ClCompile Include="Src\Scene\title.cpp" />
+    <ClCompile Include="Src\Scene\pause.cpp" />
+    <ClCompile Include="Src\Scene\game.cpp" />
+    <ClCompile Include="Src\Gameplay\player.cpp" />
+    <ClCompile Include="Src\Gameplay\bullet.cpp" />
+    <ClCompile Include="Src\Gameplay\enemy.cpp" />
+    <ClCompile Include="Src\Gameplay\explosion.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="playfield.h" />
+    <ClInclude Include="Src\Gameplay\danmaku.h" />
+    <ClInclude Include="Src\Main\application.h" />
+    <ClInclude Include="Src\Core\direct3d.h" />
+    <ClInclude Include="Src\Core\shader.h" />
+    <ClInclude Include="Src\Core\sprite.h" />
+    <ClInclude Include="Src\Core\textureManager.h" />
+    <ClInclude Include="Src\Core\WICTextureLoader11.h" />
+    <ClInclude Include="Src\Core\debug_ostream.h" />
+    <ClInclude Include="Src\Input\keyboard.h" />
+    <ClInclude Include="Src\Input\input_keyboard.h" />
+    <ClInclude Include="Src\Input\mouse.h" />
+    <ClInclude Include="Src\Input\input_mouse.h" />
+    <ClInclude Include="Src\Animation\animationFlip.h" />
+    <ClInclude Include="Src\Collision\collision.h" />
+    <ClInclude Include="Src\Collision\DEBUG.h" />
+    <ClInclude Include="Src\Scene\scene.h" />
+    <ClInclude Include="Src\Scene\title.h" />
+    <ClInclude Include="Src\Scene\pause.h" />
+    <ClInclude Include="Src\Scene\game.h" />
+    <ClInclude Include="Src\Gameplay\player.h" />
+    <ClInclude Include="Src\Gameplay\bullet.h" />
+    <ClInclude Include="Src\Gameplay\enemy.h" />
+    <ClInclude Include="Src\Gameplay\explosion.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="Assets\Shaders\shader_pixel_2d.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(ProjectDir)Assets\Shaders\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Assets\Shaders\shader_vertex_2d.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(ProjectDir)Assets\Shaders\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="docs\00-开发者的地图.md" />
+    <None Include="docs\01-地基改造.md" />
+    <None Include="docs\02-自机觉醒.md" />
+    <None Include="docs\03-弹幕引擎.md" />
+    <None Include="docs\04-生死与Bomb.md" />
+    <None Include="docs\05-道具与火力.md" />
+    <None Include="docs\06-背景滚动.md" />
+    <None Include="docs\07-道中脚本.md" />
+    <None Include="docs\08-对话系统.md" />
+    <None Include="docs\09-BOSS与符卡.md" />
+    <None Include="docs\10-HUD与演出.md" />
+    <None Include="docs\11-三关流程.md" />
+    <None Include="docs\12-声音的魔法.md" />
+    <None Include="docs\13-产品级打磨.md" />
+    <None Include="docs\14-角色动画与自机系统.md" />
+    <None Include="docs\15-弹幕语法与关卡导演.md" />
+    <None Include="docs\16-现代化流程与可访问性.md" />
+    <None Include="docs\17-云端排行榜.md" />
+    <None Include="docs\appendix-A-素材规格清单.md" />
+    <None Include="docs\appendix-B-排错急救室.md" />
+    <None Include="docs\README.md" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

@@ -1,0 +1,23 @@
+# Visual Studio / MSBuild
+bin/
+obj/
+*.user
+*.suo
+*.sdf
+*.opensdf
+.vs/
+x64/
+x86/
+Debug/
+Release/
+
+# Local build logs
+build_log*.txt
+
+# Codex local analysis artifacts
+.codex_tmp_packages/
+.codex_video_*
+
+# OS junk
+Thumbs.db
+Desktop.ini

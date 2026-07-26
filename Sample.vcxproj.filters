@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Src">
+      <UniqueIdentifier>{11111111-1111-1111-1111-111111111111}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Main">
+      <UniqueIdentifier>{22222222-2222-2222-2222-222222222221}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Core">
+      <UniqueIdentifier>{22222222-2222-2222-2222-222222222222}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Input">
+      <UniqueIdentifier>{22222222-2222-2222-2222-222222222223}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Animation">
+      <UniqueIdentifier>{22222222-2222-2222-2222-222222222224}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Collision">
+      <UniqueIdentifier>{22222222-2222-2222-2222-222222222225}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Scene">
+      <UniqueIdentifier>{22222222-2222-2222-2222-222222222226}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Gameplay">
+      <UniqueIdentifier>{22222222-2222-2222-2222-222222222227}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Assets">
+      <UniqueIdentifier>{33333333-3333-3333-3333-333333333333}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Assets\Shaders">
+      <UniqueIdentifier>{33333333-3333-3333-3333-333333333331}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Src\Main\main.cpp">
+      <Filter>Src\Main</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Main\application.cpp">
+      <Filter>Src\Main</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Core\direct3d.cpp">
+      <Filter>Src\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Core\shader.cpp">
+      <Filter>Src\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Core\sprite.cpp">
+      <Filter>Src\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Core\textureManager.cpp">
+      <Filter>Src\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Core\WICTextureLoader11.cpp">
+      <Filter>Src\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Input\keyboard.cpp">
+      <Filter>Src\Input</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Input\input_keyboard.cpp">
+      <Filter>Src\Input</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Input\mouse.cpp">
+      <Filter>Src\Input</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Input\input_mouse.cpp">
+      <Filter>Src\Input</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Animation\animationFlip.cpp">
+      <Filter>Src\Animation</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Collision\collision.cpp">
+      <Filter>Src\Collision</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Collision\DEBUG.cpp">
+      <Filter>Src\Collision</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Scene\scene.cpp">
+      <Filter>Src\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Scene\title.cpp">
+      <Filter>Src\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Scene\pause.cpp">
+      <Filter>Src\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Scene\game.cpp">
+      <Filter>Src\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Gameplay\player.cpp">
+      <Filter>Src\Gameplay</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Gameplay\bullet.cpp">
+      <Filter>Src\Gameplay</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Gameplay\enemy.cpp">
+      <Filter>Src\Gameplay</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Gameplay\explosion.cpp">
+      <Filter>Src\Gameplay</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Gameplay\danmaku.cpp">
+      <Filter>Src\Gameplay</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Src\Main\application.h">
+      <Filter>Src\Main</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Core\direct3d.h">
+      <Filter>Src\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Core\shader.h">
+      <Filter>Src\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Core\sprite.h">
+      <Filter>Src\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Core\textureManager.h">
+      <Filter>Src\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Core\WICTextureLoader11.h">
+      <Filter>Src\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Core\debug_ostream.h">
+      <Filter>Src\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Input\keyboard.h">
+      <Filter>Src\Input</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Input\input_keyboard.h">
+      <Filter>Src\Input</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Input\mouse.h">
+      <Filter>Src\Input</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Input\input_mouse.h">
+      <Filter>Src\Input</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Animation\animationFlip.h">
+      <Filter>Src\Animation</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Collision\collision.h">
+      <Filter>Src\Collision</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Collision\DEBUG.h">
+      <Filter>Src\Collision</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Scene\scene.h">
+      <Filter>Src\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Scene\title.h">
+      <Filter>Src\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Scene\pause.h">
+      <Filter>Src\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Scene\game.h">
+      <Filter>Src\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Gameplay\player.h">
+      <Filter>Src\Gameplay</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Gameplay\bullet.h">
+      <Filter>Src\Gameplay</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Gameplay\enemy.h">
+      <Filter>Src\Gameplay</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Gameplay\explosion.h">
+      <Filter>Src\Gameplay</Filter>
+    </ClInclude>
+    <ClInclude Include="playfield.h">
+      <Filter>Src\Gameplay</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Gameplay\danmaku.h">
+      <Filter>Src\Gameplay</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="Assets\Shaders\shader_pixel_2d.hlsl">
+      <Filter>Assets\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\Shaders\shader_vertex_2d.hlsl">
+      <Filter>Assets\Shaders</Filter>
+    </FxCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="docs\00-开发者的地图.md" />
+    <None Include="docs\01-地基改造.md" />
+    <None Include="docs\02-自机觉醒.md" />
+    <None Include="docs\03-弹幕引擎.md" />
+    <None Include="docs\04-生死与Bomb.md" />
+    <None Include="docs\05-道具与火力.md" />
+    <None Include="docs\06-背景滚动.md" />
+    <None Include="docs\07-道中脚本.md" />
+    <None Include="docs\08-对话系统.md" />
+    <None Include="docs\09-BOSS与符卡.md" />
+    <None Include="docs\10-HUD与演出.md" />
+    <None Include="docs\11-三关流程.md" />
+    <None Include="docs\12-声音的魔法.md" />
+    <None Include="docs\13-产品级打磨.md" />
+    <None Include="docs\14-角色动画与自机系统.md" />
+    <None Include="docs\15-弹幕语法与关卡导演.md" />
+    <None Include="docs\16-现代化流程与可访问性.md" />
+    <None Include="docs\17-云端排行榜.md" />
+    <None Include="docs\appendix-A-素材规格清单.md" />
+    <None Include="docs\appendix-B-排错急救室.md" />
+    <None Include="docs\README.md" />
+  </ItemGroup>
+</Project>
