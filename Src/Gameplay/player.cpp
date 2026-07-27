@@ -11,6 +11,8 @@
 #include <DirectXMath.h>
 #include <algorithm>     // std::clamp / std::min
 #include <cmath>
+#include "explosion.h"
+#include "danmaku.h"
 
 using namespace DirectX;
 
@@ -34,7 +36,29 @@ static constexpr int kPowerMax{ 400 };
 static float g_FireTimer{ 0.0f };               // 距下次可开火还剩几秒
 
 
+//----玩家角色生死状态机----
+enum PlayerState {
+	kStateAlive,	//活着
+	kStateDying,	//死亡演出 前一点时间有决死
+	kStateRespawn,	//复活
+};
+static PlayerState g_State{ kStateAlive };
+static float g_StateTimer{ 0.0f };	//当前状态已存活秒数
 
+static int g_Lives{ 2 };
+static int g_Bombs{ 3 };
+static bool g_GameOver{false};
+
+static float g_BombTimer{ 0.0f };		//Boom时间计时器
+static float g_InvincibleTimer{ 0.0f };	//无敌时间计时器
+
+static constexpr float kDyingTime{ 0.8f };			//死亡演出时长
+static constexpr float kDeathbombWindow{ 0.15f };	//决死窗口
+static constexpr float kRespawnInvincible{ 3.0f };	//复活后无敌时长
+static constexpr float kBombDuration{ 2.0f };       // Bomb 清弹持续
+static constexpr float kBombInvincible{ 3.0f };     // Bomb 附带无敌（必须 ≥ Duration）
+static constexpr int   kDeathPowerLoss{ 100 };      // 死亡掉多少火力（100 = 一级）
+static constexpr int   kRespawnBombs{ 3 };          // 复活后 Bomb 补满到几枚
 
 XMFLOAT2 GamePlayer_GetCenter()
 {
@@ -117,8 +141,31 @@ static void Fire()
 	}
 }
 
+static bool TryBomb() {
+	if (g_Bombs <= 0)	return false;
+	if (g_BombTimer > 0.0f) return false;//上一个b还在持续
+
+	--g_Bombs;
+	g_BombTimer = kBombDuration;
+	g_InvincibleTimer = kBombDuration;
+
+	//演出
+	const XMFLOAT2 c = GamePlayer_GetCenter();
+	GameExplosion_Create(kPlayerExplosion, c.x - 64.0f, c.y - 64.0f);
+	return true;
+}
+
+
 void GamePlayer_Initialize(float startX, float startY)
 {
+	g_State = kStateAlive;
+	g_StateTimer = 0.0f;
+	g_BombTimer = 0.0f;
+	g_InvincibleTimer = 0.0f;
+	g_GameOver = false;
+	//hbp不重置
+	//static的变量的生命周期是整个程序
+
 	g_TextureId_Player = Texture_Load(L"Assets/Images/Player.png");
 	g_TextureId_White = Texture_Load(L"Assets/Images/white.png");  // 判定点用
 	g_PlayerPosition = { startX, startY };
@@ -136,6 +183,57 @@ void GamePlayer_Finalize()
 
 void GamePlayer_Update(float delta_time)
 {
+	//-----计时器-----
+	g_StateTimer += delta_time;
+	if (g_InvincibleTimer > 0.0f) g_InvincibleTimer -= delta_time;
+	if (g_BombTimer > 0.0f) g_BombTimer -= delta_time;
+	//-----状态机-----
+	switch (g_State) {
+	case kStateDying:
+		//如果进入死亡，但窗口期小于决死并按下X
+		if (g_StateTimer <= kDeathbombWindow && InputKeyboard_IsTrigger(KK_X)) {
+			if (TryBomb()) {
+				g_State = kStateAlive;
+				g_StateTimer = 0.0f;	//切到存活重置计时
+			}
+			return;
+		}
+		//演出结束 扣残机，复活或者gameover
+		if (g_StateTimer >= kDyingTime) {
+			if (g_Lives <= 0) {
+				g_GameOver = true;
+				return;
+			}
+			--g_Lives;
+			GamePlayer_AddPower(-kDeathPowerLoss);
+			//扣命掉火力
+			if (g_Bombs < kRespawnBombs)
+				g_Bombs = kRespawnBombs;
+
+			g_PlayerPosition = { PLAYFIELD_CENTER_X - kSize * 0.5f,
+			PLAYFIELD_BOTTOM - 120.0f };
+
+			g_State = kStateRespawn;
+			g_StateTimer = 0.0f;
+			g_InvincibleTimer = kRespawnInvincible;
+		}
+		return;
+		//死亡演出中，不允许走到下面去，玩家无法操控角色
+	case kStateRespawn:
+		if (g_StateTimer >= kRespawnInvincible) {
+			g_State = kStateAlive;
+			g_StateTimer = 0.0f;
+		}
+		break;//复活期间允许走到下面去，玩家操控角色
+
+	case kStateAlive:
+	default:
+		break;
+
+	}
+
+	// -----玩家行动/Alive和Respawn公用-----
+
 	// ----- 1) 方向键 → 方向向量 -----
 	XMFLOAT2 direction{ 0.0f, 0.0f };
 	if (InputKeyboard_IsPress(KK_UP))    direction.y -= 1.0f;// 减= 上
@@ -167,6 +265,10 @@ void GamePlayer_Update(float delta_time)
 		Fire();
 		g_FireTimer = kFireInterval;                         // 重置冷却
 	}
+	// ----- 6) X 放 B
+	if (InputKeyboard_IsTrigger(KK_X)) {
+		TryBomb();
+	}
 
 #ifdef _DEBUG
 	// 调试：按 P 加火力
@@ -179,8 +281,35 @@ void GamePlayer_Update(float delta_time)
 
 void GamePlayer_Draw()
 {
-	// 画出自机
-	Sprite_Draw(g_TextureId_Player,g_PlayerPosition.x, g_PlayerPosition.y, kSize, kSize);
+	//死亡演出中，机体消失
+	if (g_State == kStateDying)return;
+
+	//无敌闪烁 每0.15秒里0.06秒不画
+	if (g_InvincibleTimer > 0.0f && fmodf(g_InvincibleTimer, 0.15f) < 0.06f) {
+		//不画机体，但要画判定点
+	}
+	else {
+		// 画出自机
+		Sprite_Draw(g_TextureId_Player, g_PlayerPosition.x, g_PlayerPosition.y, kSize, kSize);
+	}
+
+	//B演出 全屏白闪，自机中心扩散的光环
+	if (g_BombTimer > 0.0f) {
+		const float progress = 1.0f - g_BombTimer / kBombDuration;//0到1的进度
+		const float r = 100.0f + progress * 1400.0f;	//半径从100到1500 进度来控制
+		const XMFLOAT2 c = GamePlayer_GetCenter();
+		
+		//全屏白闪，透明度随进度衰减
+		Sprite_Draw(g_TextureId_White,
+			PLAYFIELD_LEFT, PLAYFIELD_TOP, PLAYFIELD_WIDTH, PLAYFIELD_HEIGHT,
+			XMFLOAT4{ 1.0f, 1.0f, 1.0f, 0.25f * (1.0f - progress) });
+		
+		//扩散光环
+		Sprite_Draw(g_TextureId_Player,
+			c.x - r * 0.5f, c.y - r * 0.5f, r, r,
+			XMFLOAT4{ 1.0f, 1.0f, 1.0f, 0.5f * (1.0f - progress) });
+	
+	}
 
 	// ----- 低速时才显示判定点：红色外圈 + 白色内芯 -----
 	if (GamePlayer_IsFocus()) {
@@ -201,3 +330,26 @@ void GamePlayer_Draw()
 			XMFLOAT4{ 1.0f, 1.0f, 1.0f, 1.0f });     // 纯白，不透明
 	}
 }
+
+void GamePlayer_Kill() {
+	if (g_State != kStateAlive) return; //已经在死了/在复活中
+	if (g_InvincibleTimer > 0.0f) return;
+
+	g_State = kStateDying;
+	g_StateTimer = 0.0f;
+
+	const XMFLOAT2 c = GamePlayer_GetCenter();
+	GameExplosion_Create(kPlayerExplosion, c.x - 64.0f, c.y - 64.0f);
+
+	Danmaku_ClearAll();   // 清屏消弹
+
+}
+
+bool GamePlayer_IsAlive() { return g_State != kStateDying; }
+bool GamePlayer_IsInvincible() { return g_InvincibleTimer > 0.0f; }
+bool GamePlayer_IsBombing() { return g_BombTimer > 0.0f; }
+bool GamePlayer_IsGameOver() { return g_GameOver; }
+int  GamePlayer_GetLives() { return g_Lives; }
+int  GamePlayer_GetBombs() { return g_Bombs; }
+void GamePlayer_AddLife(int n) { g_Lives += n; }
+void GamePlayer_AddBomb(int n) { g_Bombs += n; }

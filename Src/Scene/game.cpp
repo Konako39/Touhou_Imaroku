@@ -52,17 +52,31 @@ static void CheckPlayerBulletEnemyCollision()
 }
 
 static void CheckPlayerHitByDanmaku() {
-	const CollisionCircle hitbox = GamePlayer_GetHitbox();
+	if (!GamePlayer_IsAlive() || GamePlayer_IsInvincible())
+		return;
 
+	const CollisionCircle hitbox = GamePlayer_GetHitbox();
 	for (int i = Danmaku_ActiveCount() - 1;i >= 0;--i) {
 		if (Collision_isOverlap(hitbox, Danmaku_GetCollision(i))) {
-			Danmaku_ClearAll();//todo 改为杀掉玩家
-			return;//不写return可能会死很多次 多个弹一起碰到玩家啥的
+			GamePlayer_Kill();
+			return;
 		}
 	}
 
 }
+//撞到敌人也GG
+static void CheckPlayerEnemyBodyCollision()
+{
+	if (!GamePlayer_IsAlive() || GamePlayer_IsInvincible()) return;
 
+	const CollisionCircle hitbox = GamePlayer_GetHitbox();
+	for (int e = GameEnemy_ActiveCount() - 1; e >= 0; --e) {
+		if (Collision_isOverlap(hitbox, GameEnemy_GetCollision(e))) {
+			GamePlayer_Kill();
+			return;
+		}
+	}
+}
 
 void Game_Initialize()
 {
@@ -110,6 +124,20 @@ void Game_Update(float delta_time)
 	//碰撞检测 放到末尾 因为要一帧位置变化结束后再检测碰撞
 	CheckPlayerBulletEnemyCollision();
 	CheckPlayerHitByDanmaku();
+	CheckPlayerEnemyBodyCollision();
+
+	//-----Bomb清敌人和弹-----
+	if (GamePlayer_IsBombing()) {
+		Danmaku_ClearAll();
+		for (int e = GameEnemy_ActiveCount() - 1;e >= 0;--e) {
+			GameEnemy_CollideOverlap(e);	//用玩家打到了那个函数 爆炸退场
+		}
+	}
+	//-----GameOver-----
+	if (GamePlayer_IsGameOver()) {
+		Scene_SetNextScene(kTitle);
+	}
+
 
 	// Enter → 切到暂停场景
 	if (InputKeyboard_IsTrigger(KK_ENTER)) {

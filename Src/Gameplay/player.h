@@ -17,3 +17,13 @@ bool GamePlayer_IsFocus();                // 是否处于低速模式
 
 int  GamePlayer_GetPower();               // 火力
 void GamePlayer_AddPower(int amount);     // 加/减火力
+
+bool GamePlayer_IsAlive();
+bool GamePlayer_IsInvincible();
+bool GamePlayer_IsBombing();
+bool GamePlayer_IsGameOver();
+int  GamePlayer_GetLives();
+int  GamePlayer_GetBombs();
+void GamePlayer_AddLife(int n);
+void GamePlayer_AddBomb(int n);
+void GamePlayer_Kill();
