@@ -102,6 +102,12 @@
     <ClCompile Include="Src\Gameplay\danmaku.cpp">
       <Filter>Src\Gameplay</Filter>
     </ClCompile>
+    <ClCompile Include="score.cpp">
+      <Filter>Src\Gameplay</Filter>
+    </ClCompile>
+    <ClCompile Include="item.cpp">
+      <Filter>Src\Gameplay</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Src\Main\application.h">
@@ -174,6 +180,12 @@
       <Filter>Src\Gameplay</Filter>
     </ClInclude>
     <ClInclude Include="Src\Gameplay\danmaku.h">
+      <Filter>Src\Gameplay</Filter>
+    </ClInclude>
+    <ClInclude Include="score.h">
+      <Filter>Src\Gameplay</Filter>
+    </ClInclude>
+    <ClInclude Include="item.h">
       <Filter>Src\Gameplay</Filter>
     </ClInclude>
   </ItemGroup>
