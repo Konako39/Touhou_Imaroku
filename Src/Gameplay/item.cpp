@@ -9,3 +9,151 @@
 #include <cstdlib>
 
 using namespace DirectX;
+
+struct Item
+{
+	ItemType type{};
+	float x{}, y{};		//中心坐标
+	float vy{};			//重力 垂直速度
+	float vx{};			//水平速度 出生 爆发出去的时候给一次
+	bool magnet{};		//进入飞向自机状态
+};
+
+static constexpr int kItemMax{ 256 };
+static Item g_Items[kItemMax]{};
+static int g_Count{};
+static int g_TexItemId{ TEXTURE_INVALID_ID };
+
+static constexpr float kGravity{ 600.0f };		//重力
+static constexpr float kFallMax{ 250.0f };		//最大掉落速度
+static constexpr float kJumpVy{ -250.0f };		//出生向上速度
+static constexpr float kMagnetSpeed{ 1100.0f };	//磁吸飞行速度
+static constexpr float kMagnetRange{ 100.0f };	//近距离自动吸的半径
+static constexpr float kCollectRange{ 44.0f };	//入手判定半径
+
+static constexpr float kPocY{ PLAYFIELD_TOP + PLAYFIELD_HEIGHT * 0.25f };
+//Poc线
+
+
+// 每种道具的显示尺寸 + Shot_02 里的原图矩形
+struct ItemVisual { float size; int tx, ty, tw, th; };
+static const ItemVisual kVisual[kItemTypeMax]{
+	{ 30.0f, 128, 0, 128, 128 },  // 小 P：红色图标
+	{ 46.0f, 128, 0, 128, 128 },  // 大 P：同一格放大，一眼分出价值
+	{ 30.0f,   0, 0, 128, 128 },  // 得分点：蓝色图标
+	{ 34.0f, 256, 0, 128, 128 },  // Bomb：绿色图标
+	{ 34.0f, 384, 0, 128, 128 },  // 1up：紫色图标
+};
+
+void GameItem_Initialize() {
+	g_TexItemId = Texture_Load(L"Assets/Images/Danmaku/Shot_02.png");
+	g_Count = 0;
+}
+
+void GameItem_Finalize() {
+	Texture_Release(g_TexItemId);
+	g_TexItemId = TEXTURE_INVALID_ID;
+	g_Count = 0;
+}
+
+void GameItem_Create(ItemType type, float x, float y)
+{
+	if (g_Count >= kItemMax) return;
+
+	Item& it = g_Items[g_Count++];
+	it.type = type;
+	it.x = x;
+	it.y = y;
+	it.vy = kJumpVy;
+	it.vx = 0.0f;
+	it.magnet = false;
+}
+
+void GameItem_CreateScatter(ItemType type, float x, float y, int count) {
+	for (int i = 0;i < count;++i) {
+		if (g_Count >= kItemMax) return;
+		GameItem_Create(type, x, y);
+
+		//给随机水平漂移和高度差
+		Item& it = g_Items[g_Count - 1];
+		it.vx = static_cast<float>(std::rand() % 201 - 100); //-100 ~ +100
+		it.vy = kJumpVy - static_cast<float>(std::rand() % 120);//-250 ~ -370
+	}
+}
+
+//----------入手结算 奖励发放------------
+static void Collect(const Item& it) {
+	switch (it.type) {
+	case kItemPowerSmall: GamePlayer_AddPower(5);  Score_Add(10);    break;
+	case kItemPowerBig:   GamePlayer_AddPower(50); Score_Add(100);   break;
+	case kItemPoint:      Score_Add(1000);                          break;
+	case kItemBomb:       GamePlayer_AddBomb(1);                     break;
+	case kItemLife:       GamePlayer_AddLife(1);                     break;
+	default: break;      //加了新类型忘了写case也至少不会崩
+	}
+}
+
+void GameItem_Update(float delta_time) {
+	const XMFLOAT2 pc = GamePlayer_GetCenter();
+	const bool poc = GamePlayer_IsAlive() && (pc.y < kPocY);
+
+	//移动
+	for (int i = 0;i < g_Count;++i) {
+		Item& it = g_Items[i];
+
+		//---是否被玩家吸入---
+		const float dx = pc.x - it.x;//道具指向自机
+		const float dy = pc.y - it.y;
+		const float dist = sqrtf(dx * dx + dy * dy);
+		if (GamePlayer_IsAlive() && (poc || dist < kMagnetRange)) {
+			it.magnet = true;        //被吸模式
+		}
+		if (it.magnet && GamePlayer_IsAlive()) {
+			if (dist > 1.0f) {//>1.0很重要，距离太近就不要算了，不然可能会/0然后爆炸
+				it.x += dx / dist * kMagnetSpeed * delta_time;
+				it.y += dy / dist * kMagnetSpeed * delta_time;
+				//照着dx dy这两个向量飞过去 归一化后的向量
+			}
+		}
+		else {
+		//---- 自由落体：上跳 减速 下落 。被吸到后就不走这了----
+			it.vy += kGravity * delta_time;
+			if (it.vy > kFallMax) it.vy = kFallMax;
+			it.y += it.vy * delta_time;
+			it.x += it.vx * delta_time;
+			it.vx *= 1.0f - 2.0f * delta_time;
+		}
+	}
+
+	//---- 入手 回收----
+	for (int i = g_Count - 1; i >= 0; --i) {
+		Item& it = g_Items[i];
+		const float dx = pc.x - it.x;
+		const float dy = pc.y - it.y;
+
+		const bool got = GamePlayer_IsAlive() &&
+			(dx * dx + dy * dy) < kCollectRange * kCollectRange;
+		//距离小于半径 接到了
+
+		const bool lost = it.y > PLAYFIELD_BOTTOM + PLAYFIELD_MARGIN;
+
+		if (got) Collect(it);
+		if (got || lost) {
+			g_Items[i] = g_Items[--g_Count];
+		}
+	}
+}
+
+void GameItem_Draw() {
+	for (int i = 0;i < g_Count;++i) {
+		const Item& it = g_Items[i];
+		const ItemVisual& v = kVisual[it.type];	
+		//拿到尺寸和图集坐标
+		Sprite_Draw(g_TexItemId,
+			it.x - v.size * 0.5f, it.y - v.size * 0.5f,   // 中心 → 左上角
+			v.size, v.size,                                // 画到屏幕的大小
+			v.tx, v.ty, v.tw, v.th);                      // 只从 Shot_02 裁这一格
+	}
+
+
+}

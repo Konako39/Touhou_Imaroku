@@ -81,9 +81,9 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="item.cpp" />
-    <ClCompile Include="score.cpp" />
     <ClCompile Include="Src\Gameplay\danmaku.cpp" />
+    <ClCompile Include="Src\Gameplay\item.cpp" />
+    <ClCompile Include="Src\Gameplay\score.cpp" />
     <ClCompile Include="Src\Main\main.cpp" />
     <ClCompile Include="Src\Main\application.cpp" />
     <ClCompile Include="Src\Core\direct3d.cpp" />
@@ -98,7 +98,9 @@
     <ClCompile Include="Src\Animation\animationFlip.cpp" />
     <ClCompile Include="Src\Collision\collision.cpp" />
     <ClCompile Include="Src\Collision\DEBUG.cpp" />
+    <ClCompile Include="Src\Scene\background.cpp" />
     <ClCompile Include="Src\Scene\scene.cpp" />
+    <ClCompile Include="Src\Scene\stage.cpp" />
     <ClCompile Include="Src\Scene\title.cpp" />
     <ClCompile Include="Src\Scene\pause.cpp" />
     <ClCompile Include="Src\Scene\game.cpp" />
@@ -108,10 +110,10 @@
     <ClCompile Include="Src\Gameplay\explosion.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="item.h" />
     <ClInclude Include="playfield.h" />
-    <ClInclude Include="score.h" />
     <ClInclude Include="Src\Gameplay\danmaku.h" />
+    <ClInclude Include="Src\Gameplay\item.h" />
+    <ClInclude Include="Src\Gameplay\score.h" />
     <ClInclude Include="Src\Main\application.h" />
     <ClInclude Include="Src\Core\direct3d.h" />
     <ClInclude Include="Src\Core\shader.h" />
@@ -126,7 +128,9 @@
     <ClInclude Include="Src\Animation\animationFlip.h" />
     <ClInclude Include="Src\Collision\collision.h" />
     <ClInclude Include="Src\Collision\DEBUG.h" />
+    <ClInclude Include="Src\Scene\background.h" />
     <ClInclude Include="Src\Scene\scene.h" />
+    <ClInclude Include="Src\Scene\stage.h" />
     <ClInclude Include="Src\Scene\title.h" />
     <ClInclude Include="Src\Scene\pause.h" />
     <ClInclude Include="Src\Scene\game.h" />

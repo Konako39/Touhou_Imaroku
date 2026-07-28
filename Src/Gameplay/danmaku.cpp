@@ -33,16 +33,16 @@ static int g_Count{};
 static int g_TextureId{ TEXTURE_INVALID_ID };
 
 //每个弹种的显示直径/判定直径
-struct KindInfo { float size;float radius; };
+struct KindInfo { float size;float radius;int tx, ty, tw, th; };
 static constexpr KindInfo kkind[KBulletKindMax]{
-	{18.0f,5.0f},//显示18 判定只有5
-	{28.0f,8.0f},
-	{52.0f,18.0f},
+	{18.0f,5.0f,	0,16,16,16},//显示18 判定只有5
+	{28.0f,8.0f,	0,32,16,16},
+	{52.0f,18.0f,	1216,0,64,64},
 };
 
 void Danmaku_Initialize()
 {
-	g_TextureId = Texture_Load(L"Assets/Images/bullet.png");
+	g_TextureId = Texture_Load(L"Assets/Images/Danmaku/shot_01.png");
 	g_Count = 0;
 }
 void Danmaku_Finalize() {
@@ -138,19 +138,21 @@ void Danmaku_Update(float delta_time) {
 		}
 }
 
+//-----画出弹幕-----
 void Danmaku_Draw() {
 	for (int i = 0;i < g_Count;++i) {
 		const EnemyBullet& b = g_Bullets[i];
-		const float s = kkind[b.kind].size;
+		const KindInfo& k = kkind[b.kind];
 		Sprite_Draw(g_TextureId,
-			b.x - s * 0.5f, b.y - s * 0.5f,        // 中心 
-			s, s,
-			b.color);                              // 同一张白弹图变出所有颜色
+			b.x - k.size * 0.5f, b.y - k.size * 0.5f,
+			k.size, k.size,
+			k.tx, k.ty, k.tw, k.th,
+			b.color);   // 白色子图 x 原有 color
 	}
 }
 
-int Danmaku_ActiveCount() { return g_Count;
-}
+
+int Danmaku_ActiveCount(){ return g_Count;}
 
 CollisionCircle Danmaku_GetCollision(int index) {
 	const EnemyBullet& b = g_Bullets[index];

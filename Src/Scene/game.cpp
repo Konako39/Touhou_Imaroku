@@ -20,8 +20,12 @@
 #include "textureManager.h"
 #include "sprite.h"
 #include <DirectXMath.h>
-#include "danmaku.h"
 // XMFLOAT4 在这里定义
+#include "danmaku.h"
+#include "item.h"
+#include "score.h"
+#include "background.h"
+#include "stage.h"
 
 // 本局累计时间（秒），从进入游戏场景开始算
 static float g_AccumulatedTime{};
@@ -44,8 +48,8 @@ static void CheckPlayerBulletEnemyCollision()
 				continue;
 			}
 			// 打中了：敌人爆炸消失 + 这发子弹消失，然后换下一发子弹
-			GameEnemy_CollideOverlap(e);
-			GamePlayerBullet_Overlap(b);
+			GameEnemy_ApplyDamage(e, GamePlayerBullet_GetDamage(b));  // 扣血，可能没死
+			GamePlayerBullet_Overlap(b);                              // 子弹总是消失
 			break;
 		}
 	}
@@ -81,18 +85,23 @@ static void CheckPlayerEnemyBodyCollision()
 void Game_Initialize()
 {
 	g_TexWhiteId = Texture_Load(L"Assets/Images/white.png");
+	Background_Initialize(L"Assets/Images/bg_stage1.png", L"Assets/Images/bg_cloud.png");
 	// 玩家出生在屏幕中间偏一点
 	GamePlayer_Initialize(PLAYFIELD_CENTER_X-36.0f,PLAYFIELD_BOTTOM-120.0f);
 	GamePlayerBullet_Initialize();
 	GameEnemy_Initialize();
 	GameExplosion_Initialize();
 	Danmaku_Initialize();
+	GameItem_Initialize();
 	g_AccumulatedTime = 0.0f;
 
 #ifdef _DEBUG
 	// Debug 版可画碰撞圆（目前 Draw 里没开调用）
 	CollisionDebug_Initialize();
 #endif
+
+	State_Start(1);
+
 }
 
 void Game_Finalize()
@@ -104,6 +113,8 @@ void Game_Finalize()
 	GamePlayerBullet_Finalize();
 	GameEnemy_Finalize();
 	Danmaku_Finalize();
+	GameItem_Finalize();
+	Background_Finalize();
 
 #ifdef _DEBUG
 	CollisionDebug_Finalize();
@@ -117,9 +128,12 @@ void Game_Update(float delta_time)
 	// 先各自更新位置 / 生成，再检测碰撞
 	GamePlayer_Update(delta_time);
 	GamePlayerBullet_Update(delta_time);
+	Stage_Update(delta_time);//先生成出来再让敌人动 不然差1帧
 	GameEnemy_Update(delta_time);
 	Danmaku_Update(delta_time);
 	GameExplosion_Update(delta_time);
+	GameItem_Update(delta_time);
+	Background_Update(delta_time);
 
 	//碰撞检测 放到末尾 因为要一帧位置变化结束后再检测碰撞
 	CheckPlayerBulletEnemyCollision();
@@ -148,15 +162,33 @@ void Game_Update(float delta_time)
 void Game_Draw()
 {
 	// 绘制顺序：先远的，后近的（后画的盖在上面）
-	Sprite_Draw(g_TexWhiteId, PLAYFIELD_LEFT, PLAYFIELD_TOP,// 左上角
-		PLAYFIELD_WIDTH, PLAYFIELD_HEIGHT,// 拉伸到多大
-		DirectX::XMFLOAT4{ 0.04f, 0.04f, 0.07f, 1.0f });  // 比区外更暗，同样偏蓝)
-	//弹幕区的背景
+
+	//------------------游戏滚动背景------------------
+	Background_Draw();
+
+	//------------------弹幕区的对象------------------
+	GameItem_Draw();
 	GameEnemy_Draw();
 	GamePlayerBullet_Draw();
 	GamePlayer_Draw();
 	Danmaku_Draw();//画到自机上面
 	GameExplosion_Draw();
+
+	//-------------------画框-------------------
+	//挡住飞出屏幕外的东西，毕竟不能碰到边缘马上删除
+	const DirectX::XMFLOAT4 frame{0.10f,0.10f,0.16f,1.0f};
+
+	Sprite_Draw(g_TexWhiteId, 0.0f, 0.0f,
+		SCREEN_WIDTH, PLAYFIELD_TOP, frame);                          // 上条：整宽 × 36 高
+
+	Sprite_Draw(g_TexWhiteId, 0.0f, PLAYFIELD_BOTTOM,
+		SCREEN_WIDTH, SCREEN_HEIGHT - PLAYFIELD_BOTTOM, frame);       // 下条：从 1044 到 1080
+
+	Sprite_Draw(g_TexWhiteId, 0.0f, 0.0f,
+		PLAYFIELD_LEFT, SCREEN_HEIGHT, frame);                        // 左条：48 宽 × 整高
+
+	Sprite_Draw(g_TexWhiteId, PLAYFIELD_RIGHT, 0.0f,
+		SCREEN_WIDTH - PLAYFIELD_RIGHT, SCREEN_HEIGHT, frame);        // 右条：从 912 到 1920
 }
 
 float Game_GetAccumulatedTime()
