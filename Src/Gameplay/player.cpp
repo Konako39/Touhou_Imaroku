@@ -276,6 +276,10 @@ void GamePlayer_Update(float delta_time)
 	if (InputKeyboard_IsTrigger(KK_P)) { // Trigger：一次一格，不连发
 		GamePlayer_AddPower(50);
 	}
+	// K无敌
+	if (InputKeyboard_IsTrigger(KK_K)) {
+		g_InvincibleTimer = 9999.0f;    // 无限无敌，调弹幕时不会被打断
+	}
 #endif
 }
 

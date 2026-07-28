@@ -142,27 +142,27 @@ static void UpdateShot(Enemy& e, float delta_time)
 	case kShotAimed:                     // ---- 单发自机狙 ----
 		Danmaku_Fire(KBulletSmall, { 1.0f, 0.35f, 0.35f, 1.0f },   // 红
 			e.x, e.y, Danmaku_AngleToPlayer(e.x, e.y), 280.0f);
-		e.fire_timer = 1.5f;
+		e.fire_timer = 0.08f;
 		break;
 
 	case kShotAimed3Way:                 // ---- 3-way 自机狙 ----
 		Danmaku_FireNWay(KBulletSmall, { 1.0f, 0.55f, 0.2f, 1.0f }, // 橙
 			e.x, e.y, Danmaku_AngleToPlayer(e.x, e.y),
 			12.0f * kDeg2Rad, 3, 260.0f);
-		e.fire_timer = 0.5f;             
+		e.fire_timer = 0.17f;             
 		break;
 
 	case kShotRing:                      // ---- 全方位弹环 ----
 		Danmaku_FireRing(KBulletMid, { 0.4f, 0.9f, 1.0f, 1.0f },   // 青
 			e.x, e.y, e.age * 0.9f, 20, 190.0f);   // 起始角随 age 增长 → 每圈转一点
-		e.fire_timer = 1.4f;
+		e.fire_timer = 0.2f;
 		break;
 
 	case kShotSpiral:                    // ---- 高速旋转螺旋 ----
 		//每 0.07 秒发 4 发十字，起始角快速旋转  视觉上是四条旋臂
 		Danmaku_FireRing(KBulletSmall, { 0.8f, 0.4f, 1.0f, 1.0f }, // 紫
 			e.x, e.y, e.age * 3.0f, 4, 230.0f);
-		e.fire_timer = 0.07f;            // 每秒约 14 次 x 4 发
+		e.fire_timer = 0.03f;            // 每秒约 14 次 x 4 发
 		break;
 
 	default: break;

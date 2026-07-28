@@ -16,49 +16,172 @@ struct StageEvent
 //第一关！ 道中脚本
 //--------------------
 static const StageEvent kStage1[]{
-	//第几秒 {敌人类型，出生x，移动类型，射击类型，hp，掉落道具，掉落数量}
-	
-	// ---- 第 1 波(2s~)：开胡。5 只【和平】杂鱼从左侧鱼贯直落，教玩家"打敌人=掉P" ----
-	{  2.0f, { kEnemyZako, 0.15f, kMoveDown, kShotNone, 8, kItemPowerSmall, 1 } },
-	{  2.4f, { kEnemyZako, 0.25f, kMoveDown, kShotNone, 8, kItemPowerSmall, 1 } },
-	{  2.8f, { kEnemyZako, 0.35f, kMoveDown, kShotNone, 8, kItemPowerSmall, 1 } },
-	{  3.2f, { kEnemyZako, 0.45f, kMoveDown, kShotNone, 8, kItemPowerSmall, 1 } },
-	{  3.6f, { kEnemyZako, 0.55f, kMoveDown, kShotNone, 8, kItemPowerSmall, 1 } },
 
-	// ---- 第 2 波(7s~)：镜像。右侧同样 5 只，开始放单发自机狙 ----
-	{  7.0f, { kEnemyZako, 0.85f, kMoveDown, kShotAimed, 8, kItemPowerSmall, 1 } },
-	{  7.4f, { kEnemyZako, 0.75f, kMoveDown, kShotAimed, 8, kItemPowerSmall, 1 } },
-	{  7.8f, { kEnemyZako, 0.65f, kMoveDown, kShotAimed, 8, kItemPowerSmall, 1 } },
-	{  8.2f, { kEnemyZako, 0.55f, kMoveDown, kShotAimed, 8, kItemPowerSmall, 1 } },
-	{  8.6f, { kEnemyZako, 0.45f, kMoveDown, kShotAimed, 8, kItemPowerSmall, 1 } },
 
-	// ---- 第 3 波(13s~)：两侧弧线交叉，逼玩家在中路穿行 ----
-	{ 13.0f, { kEnemyZako, 0.10f, kMoveCurveRight, kShotAimed, 10, kItemPowerSmall, 1 } },
-	{ 13.0f, { kEnemyZako, 0.90f, kMoveCurveLeft,  kShotAimed, 10, kItemPowerSmall, 1 } },
-	{ 13.6f, { kEnemyZako, 0.10f, kMoveCurveRight, kShotAimed, 10, kItemPowerSmall, 1 } },
-	{ 13.6f, { kEnemyZako, 0.90f, kMoveCurveLeft,  kShotAimed, 10, kItemPowerSmall, 1 } },
-	{ 14.2f, { kEnemyZako, 0.10f, kMoveCurveRight, kShotAimed, 10, kItemPowerSmall, 1 } },
-	{ 14.2f, { kEnemyZako, 0.90f, kMoveCurveLeft,  kShotAimed, 10, kItemPowerSmall, 1 } },
+	/*
+	====================================================
+	0~20秒
+	开场：樱花妖精群
+	大量无弹杂鱼，让玩家进入状态
+	====================================================
+	*/
 
-	// ---- 第 4 波(20s)：第一只中型怪压场，悬停放弹环。血厚，教玩家用 Shift 集中火力 ----
-	{ 20.0f, { kEnemyMid, 0.50f, kMoveDownStopLeave, kShotRing, 300, kItemPowerBig, 1 } },
 
-	// ---- 第 5 波(24s~)：中型怪【还在场时】两侧骚扰，制造多线压力 ----
-	{ 24.0f, { kEnemyZako, 0.20f, kMoveSineDown, kShotAimed, 10, kItemPoint, 1 } },
-	{ 25.0f, { kEnemyZako, 0.80f, kMoveSineDown, kShotAimed, 10, kItemPoint, 1 } },
-	{ 26.0f, { kEnemyZako, 0.30f, kMoveSineDown, kShotAimed, 10, kItemPoint, 1 } },
-	{ 27.0f, { kEnemyZako, 0.70f, kMoveSineDown, kShotAimed, 10, kItemPoint, 1 } },
+	{2.0f,{kEnemyZako,0.10f,kMoveCurveRight,kShotNone,10,kItemPowerSmall,0}},
+	{2.0f,{kEnemyZako,0.20f,kMoveCurveRight,kShotNone,10,kItemPowerSmall,0}},
+	{2.0f,{kEnemyZako,0.30f,kMoveCurveRight,kShotNone,10,kItemPowerSmall,0}},
 
-	// ---- 第 6 波(34s~)：蛇行编队 + 3way，正式考验走位 ----
-	{ 34.0f, { kEnemyZako, 0.30f, kMoveSineDown, kShotAimed3Way, 12, kItemPowerSmall, 1 } },
-	{ 34.5f, { kEnemyZako, 0.50f, kMoveSineDown, kShotAimed3Way, 12, kItemPowerSmall, 1 } },
-	{ 35.0f, { kEnemyZako, 0.70f, kMoveSineDown, kShotAimed3Way, 12, kItemPowerSmall, 1 } },
-	{ 36.0f, { kEnemyZako, 0.40f, kMoveSineDown, kShotAimed3Way, 12, kItemPoint, 1 } },
-	{ 36.5f, { kEnemyZako, 0.60f, kMoveSineDown, kShotAimed3Way, 12, kItemPoint, 1 } },
+	{2.5f,{kEnemyZako,0.70f,kMoveCurveLeft,kShotNone,10,kItemPowerSmall,0}},
+	{2.5f,{kEnemyZako,0.80f,kMoveCurveLeft,kShotNone,10,kItemPowerSmall,0}},
+	{2.5f,{kEnemyZako,0.90f,kMoveCurveLeft,kShotNone,10,kItemPowerSmall,0}},
 
-	// ---- 最终波(44s)：双中型怪，一只螺旋一只弹环 —— BOSS 前的最后考试 ----
-	{ 44.0f, { kEnemyMid, 0.30f, kMoveDownStopLeave, kShotSpiral, 350, kItemPowerBig, 2 } },
-	
+
+	{6.0f,{kEnemyZako,0.15f,kMoveDown,kShotAimed,20,kItemPowerSmall,4}},
+	{6.2f,{kEnemyZako,0.30f,kMoveDown,kShotAimed,20,kItemPowerSmall,4}},
+	{6.4f,{kEnemyZako,0.45f,kMoveDown,kShotAimed,20,kItemPowerSmall,4}},
+	{6.6f,{kEnemyZako,0.60f,kMoveDown,kShotAimed,20,kItemPowerSmall,4}},
+	{6.8f,{kEnemyZako,0.75f,kMoveDown,kShotAimed,10,kItemPowerSmall,10}},
+
+
+	/*
+	====================================================
+	20~40秒
+	左右交叉
+	====================================================
+	*/
+
+
+	{20.0f,{kEnemyZako,0.05f,kMoveCurveRight,kShotAimed,60,kItemPowerSmall,1}},
+	{20.0f,{kEnemyZako,0.95f,kMoveCurveLeft,kShotAimed,60,kItemPowerSmall,1}},
+
+	{21.0f,{kEnemyZako,0.15f,kMoveCurveRight,kShotAimed,60,kItemPowerSmall,1}},
+	{21.0f,{kEnemyZako,0.85f,kMoveCurveLeft,kShotAimed,60,kItemPowerSmall,1}},
+
+	{22.0f,{kEnemyZako,0.25f,kMoveCurveRight,kShotAimed,60,kItemPowerSmall,1}},
+	{22.0f,{kEnemyZako,0.75f,kMoveCurveLeft,kShotAimed,60,kItemPowerSmall,1}},
+
+
+	{26.0f,{kEnemyZako,0.20f,kMoveSineDown,kShotAimed3Way,80,kItemPoint,1}},
+	{26.5f,{kEnemyZako,0.40f,kMoveSineDown,kShotAimed3Way,80,kItemPoint,1}},
+	{27.0f,{kEnemyZako,0.60f,kMoveSineDown,kShotAimed3Way,80,kItemPoint,1}},
+	{27.5f,{kEnemyZako,0.80f,kMoveSineDown,kShotAimed3Way,80,kItemPoint,1}},
+
+
+	/*
+	====================================================
+	40~60秒
+	第一只中型怪
+	====================================================
+	*/
+
+
+	{40.0f,
+	{kEnemyMid,
+	0.50f,
+	kMoveDownStopLeave,
+	kShotRing,
+	1200,
+	kItemPowerBig,
+	3}},
+
+
+	{45.0f,{kEnemyZako,0.15f,kMoveDown,kShotAimed,70,kItemPoint,1}},
+	{45.0f,{kEnemyZako,0.85f,kMoveDown,kShotAimed,70,kItemPoint,1}},
+
+	{47.0f,{kEnemyZako,0.25f,kMoveSineDown,kShotAimed3Way,90,kItemPoint,1}},
+	{47.0f,{kEnemyZako,0.75f,kMoveSineDown,kShotAimed3Way,90,kItemPoint,1}},
+
+
+	/*
+	====================================================
+	60~90秒
+	大量杂鱼潮
+	====================================================
+	*/
+
+
+	{60.0f,{kEnemyZako,0.10f,kMoveDown,kShotAimed,60,kItemPowerSmall,1}},
+	{60.0f,{kEnemyZako,0.20f,kMoveDown,kShotAimed,60,kItemPowerSmall,1}},
+	{60.0f,{kEnemyZako,0.30f,kMoveDown,kShotAimed,60,kItemPowerSmall,1}},
+
+	{61.0f,{kEnemyZako,0.70f,kMoveDown,kShotAimed,60,kItemPowerSmall,1}},
+	{61.0f,{kEnemyZako,0.80f,kMoveDown,kShotAimed,60,kItemPowerSmall,1}},
+	{61.0f,{kEnemyZako,0.90f,kMoveDown,kShotAimed,60,kItemPowerSmall,1}},
+
+
+	{68.0f,{kEnemyZako,0.15f,kMoveSineDown,kShotAimed3Way,100,kItemPoint,1}},
+	{68.0f,{kEnemyZako,0.35f,kMoveSineDown,kShotAimed3Way,100,kItemPoint,1}},
+	{68.0f,{kEnemyZako,0.65f,kMoveSineDown,kShotAimed3Way,100,kItemPoint,1}},
+	{68.0f,{kEnemyZako,0.85f,kMoveSineDown,kShotAimed3Way,100,kItemPoint,1}},
+
+
+	/*
+	====================================================
+	90~120秒
+	双线压力
+	====================================================
+	*/
+
+
+	{90.0f,
+	{kEnemyMid,
+	0.30f,
+	kMoveDownStopLeave,
+	kShotSpiral,
+	1800,
+	kItemPowerBig,
+	3}},
+
+
+	{92.0f,
+	{kEnemyMid,
+	0.70f,
+	kMoveDownStopLeave,
+	kShotRing,
+	1600,
+	kItemPowerBig,
+	3}},
+
+
+	{95.0f,{kEnemyZako,0.10f,kMoveCurveRight,kShotAimed,100,kItemPoint,1}},
+	{95.0f,{kEnemyZako,0.90f,kMoveCurveLeft,kShotAimed,100,kItemPoint,1}},
+
+	{98.0f,{kEnemyZako,0.20f,kMoveSineDown,kShotAimed3Way,120,kItemPoint,1}},
+	{98.0f,{kEnemyZako,0.40f,kMoveSineDown,kShotAimed3Way,120,kItemPoint,1}},
+	{98.0f,{kEnemyZako,0.60f,kMoveSineDown,kShotAimed3Way,120,kItemPoint,1}},
+	{98.0f,{kEnemyZako,0.80f,kMoveSineDown,kShotAimed3Way,120,kItemPoint,1}},
+
+
+	/*
+	====================================================
+	120~150秒
+	Boss前最终测试
+	====================================================
+	*/
+
+
+	{120.0f,{kEnemyZako,0.10f,kMoveCurveRight,kShotRing,150,kItemPoint,1}},
+	{120.0f,{kEnemyZako,0.30f,kMoveCurveRight,kShotRing,150,kItemPoint,1}},
+	{120.0f,{kEnemyZako,0.70f,kMoveCurveLeft,kShotRing,150,kItemPoint,1}},
+	{120.0f,{kEnemyZako,0.90f,kMoveCurveLeft,kShotRing,150,kItemPoint,1}},
+
+
+	{130.0f,
+	{kEnemyMid,
+	0.50f,
+	kMoveDownStopLeave,
+	kShotSpiral,
+	2500,
+	kItemPowerBig,
+	5}},
+
+
+	{140.0f,{kEnemyZako,0.20f,kMoveSineDown,kShotAimed3Way,180,kItemPoint,1}},
+	{140.0f,{kEnemyZako,0.40f,kMoveSineDown,kShotAimed3Way,180,kItemPoint,1}},
+	{140.0f,{kEnemyZako,0.60f,kMoveSineDown,kShotAimed3Way,180,kItemPoint,1}},
+	{140.0f,{kEnemyZako,0.80f,kMoveSineDown,kShotAimed3Way,180,kItemPoint,1}},
+
+
 };
 
 //每一关的脚本登记处
@@ -85,13 +208,14 @@ void Stage_Start(int stage_number) {
 void Stage_Update(float delta_time)
 {
 	g_Time += delta_time;
-	const StageScript& script = kScripts[0];
+	const StageScript& script = kScripts[0];//拿到stage1 这个script是有关卡事件和事件数
 
 	//用while 因为到点的行全部执行
 	while (g_NextEvent < script.count &&
 		script.events[g_NextEvent].time <= g_Time) {
 		//还有没执行的行，没执行完 且 时间到了
 		GameEnemy_Create(script.events[g_NextEvent].desc);
+		//这里desc装的就是create里的各参数
 		++g_NextEvent;
 	}
 }

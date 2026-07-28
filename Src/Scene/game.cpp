@@ -100,7 +100,7 @@ void Game_Initialize()
 	CollisionDebug_Initialize();
 #endif
 
-	State_Start(1);
+	Stage_Start(1);
 
 }
 
