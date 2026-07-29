@@ -26,10 +26,33 @@
 #include "score.h"
 #include "background.h"
 #include "stage.h"
+#include "dialogue.h"
 
 // 本局累计时间（秒），从进入游戏场景开始算
 static float g_AccumulatedTime{};
 static int g_TexWhiteId{ TEXTURE_INVALID_ID };
+
+
+// ---- 第一关 开场剧本（灵梦独角戏）----
+static const wchar_t* kReimuFiles[]{
+	L"Assets/Images/Character/Reimu/Reimu_Normal.png",    // 0 号表情：普通
+	L"Assets/Images/Character/Reimu/Reimu_AngrySmall.png",     // 1 号表情：不爽
+};
+
+static const DialogueLine kStage1Opening[]{
+	{ kSideLeft, 0, L"博麗霊夢", L"また異変……結界の様子がおかしいわね。" },
+	{ kSideLeft, 1, L"博麗霊夢", L"まあいいわ。誰の仕業だろうと、ぶっ飛ばせば分かること。" },
+	{ kSideRight, 0, L"博麗霊夢", L"まあいいわ。誰の仕業だろうと、ぶっ飛ばせば分かること。" },
+
+};
+
+static const DialogueScript kStage1OpeningScript{
+	kReimuFiles, 2,      // 左侧：灵梦 2 张差分
+	nullptr, 0,          // 右侧：没人（独白）
+	kStage1Opening, 3,
+};
+
+
 
 
 //-----------------------------------------------------------------------------
@@ -94,6 +117,8 @@ void Game_Initialize()
 	Danmaku_Initialize();
 	GameItem_Initialize();
 	g_AccumulatedTime = 0.0f;
+	Dialogue_Start(&kStage1OpeningScript);
+	GamePlayer_SetFireEnabled(false);
 
 #ifdef _DEBUG
 	// Debug 版可画碰撞圆（目前 Draw 里没开调用）
@@ -115,6 +140,7 @@ void Game_Finalize()
 	Danmaku_Finalize();
 	GameItem_Finalize();
 	Background_Finalize();
+	Dialogue_ForceEnd();   // 防止暂停/退出时立绘纹理泄漏
 
 #ifdef _DEBUG
 	CollisionDebug_Finalize();
@@ -126,19 +152,28 @@ void Game_Update(float delta_time)
 	g_AccumulatedTime += delta_time;
 
 	// 先各自更新位置 / 生成，再检测碰撞
-	GamePlayer_Update(delta_time);
-	GamePlayerBullet_Update(delta_time);
-	Stage_Update(delta_time);//先生成出来再让敌人动 不然差1帧
-	GameEnemy_Update(delta_time);
+	GamePlayer_Update(delta_time);		//玩家移动
+	GamePlayerBullet_Update(delta_time); //子弹运算
 	Danmaku_Update(delta_time);
 	GameExplosion_Update(delta_time);
 	GameItem_Update(delta_time);
 	Background_Update(delta_time);
 
-	//碰撞检测 放到末尾 因为要一帧位置变化结束后再检测碰撞
-	CheckPlayerBulletEnemyCollision();
-	CheckPlayerHitByDanmaku();
-	CheckPlayerEnemyBodyCollision();
+	if (Dialogue_IsActive()) {
+		Dialogue_Update(delta_time);
+		if (!Dialogue_IsActive()) {
+			GamePlayer_SetFireEnabled(true);
+		}//如果在对话中 检测到对话结束了就恢复火力
+	}//下方是对话中不运行的部分，对话结束后再运行
+	else {
+		Stage_Update(delta_time);//先生成出来再让敌人动 不然差1帧
+		GameEnemy_Update(delta_time);
+
+		//碰撞检测 放到末尾 因为要一帧位置变化结束后再检测碰撞
+		CheckPlayerBulletEnemyCollision();
+		CheckPlayerHitByDanmaku();
+		CheckPlayerEnemyBodyCollision();
+	}
 
 	//-----Bomb清敌人和弹-----
 	if (GamePlayer_IsBombing()) {
@@ -173,6 +208,10 @@ void Game_Draw()
 	GamePlayer_Draw();
 	Danmaku_Draw();//画到自机上面
 	GameExplosion_Draw();
+
+
+	//-------------------对话框----------------------
+	Dialogue_Draw();
 
 	//-------------------画框-------------------
 	//挡住飞出屏幕外的东西，毕竟不能碰到边缘马上删除

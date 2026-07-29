@@ -81,6 +81,31 @@ int Texture_Load(const wchar_t* pFileName, bool bMipMap)
 	return TEXTURE_INVALID_ID;
 }
 
+
+int Texture_AddExternal(ID3D11Resource* pTexture,
+	ID3D11ShaderResourceView* pView,
+	unsigned int width, unsigned int height)
+{
+	if (!pTexture || !pView) return TEXTURE_INVALID_ID;   //安全检查
+	for (int i = 0; i < TEXTURE_MAX; i++) {
+		if (g_Textures[i].pTexture) continue;   // 这一槽有人了，找下一个
+
+		g_Textures[i].pTexture = pTexture;   // 接管所有权
+		g_Textures[i].pTextureView = pView;
+		g_Textures[i].width = width;
+		g_Textures[i].height = height;
+		g_Textures[i].filename = L"@external";   // 假路径，防止和真文件撞名
+												//可以加个i解决
+		return i;                                // 返回槽位下标 = texture_id
+	}
+	return TEXTURE_INVALID_ID;   // 满了
+
+
+}
+
+
+
+
 void Texture_Release(int texture_id)
 {
 	if (texture_id < 0 || texture_id >= TEXTURE_MAX) {

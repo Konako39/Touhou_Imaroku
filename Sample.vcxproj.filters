@@ -114,6 +114,12 @@
     <ClCompile Include="Src\Scene\stage.cpp">
       <Filter>Src\Scene</Filter>
     </ClCompile>
+    <ClCompile Include="Src\Core\font.cpp">
+      <Filter>Src\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Gameplay\dialogue.cpp">
+      <Filter>Src\Gameplay</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Src\Main\application.h">
@@ -199,6 +205,12 @@
     </ClInclude>
     <ClInclude Include="Src\Scene\stage.h">
       <Filter>Src\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Core\font.h">
+      <Filter>Src\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Gameplay\dialogue.h">
+      <Filter>Src\Gameplay</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

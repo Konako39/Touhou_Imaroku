@@ -81,7 +81,9 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Src\Core\font.cpp" />
     <ClCompile Include="Src\Gameplay\danmaku.cpp" />
+    <ClCompile Include="Src\Gameplay\dialogue.cpp" />
     <ClCompile Include="Src\Gameplay\item.cpp" />
     <ClCompile Include="Src\Gameplay\score.cpp" />
     <ClCompile Include="Src\Main\main.cpp" />
@@ -111,7 +113,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="playfield.h" />
+    <ClInclude Include="Src\Core\font.h" />
     <ClInclude Include="Src\Gameplay\danmaku.h" />
+    <ClInclude Include="Src\Gameplay\dialogue.h" />
     <ClInclude Include="Src\Gameplay\item.h" />
     <ClInclude Include="Src\Gameplay\score.h" />
     <ClInclude Include="Src\Main\application.h" />

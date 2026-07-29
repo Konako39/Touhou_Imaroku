@@ -27,3 +27,5 @@ int  GamePlayer_GetBombs();
 void GamePlayer_AddLife(int n);
 void GamePlayer_AddBomb(int n);
 void GamePlayer_Kill();
+
+void GamePlayer_SetFireEnabled(bool enabled);

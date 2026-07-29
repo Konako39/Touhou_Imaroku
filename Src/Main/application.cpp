@@ -1,8 +1,7 @@
 //=============================================================================
 // application.cpp —— 把各个模块按顺序接起来
 //
-// 谁调用我：main.cpp 的 WinMain
-// 我再调用谁：Direct3D / Shader / Sprite / Texture / 输入 / Scene …
+// 谁调用：main.cpp 的 WinMain
 //=============================================================================
 #include "application.h"
 #include "direct3d.h"
@@ -13,38 +12,44 @@
 #include "input_keyboard.h"
 #include "input_mouse.h"
 #include "scene.h"
+#include "font.h"
 
 //-----------------------------------------------------------------------------
 // 启动时只做一次：按依赖顺序初始化
 //-----------------------------------------------------------------------------
 bool Application_Initialize(HWND hWnd)
 {
-	// 1) GPU / 交换链（后面所有绘制都靠它）
+	// GPU / 交换链（后面所有绘制都靠它）
 	if (!Direct3D_Initialize(hWnd)) {
 		return false;
 	}
 
-	// 2) 输入（包装过的键盘、鼠标）
+	// 输入（包装过的键盘、鼠标）
 	InputKeyboard_Initialize();
 	InputMouse_Initialize(hWnd);
 
-	// 3) 爆炸用的序列帧动画池
+	// 爆炸用的序列帧动画池
 	FlipAnimation_Initialize();
 
-	// 4) 顶点/像素着色器（Sprite 绘制时会用）
+	// 顶点/像素着色器（Sprite 绘制时会用）
 	if (!Shader_Initialize(Direct3D_GetDevice(), Direct3D_GetDeviceContext())) {
 		return false;
 	}
 
-	// 5) 纹理管理器（加载 png 等）
+	// 纹理管理器（加载 png 等）
 	Texture_Initialize(Direct3D_GetDevice(), Direct3D_GetDeviceContext());
 
-	// 6) 精灵（四边形贴图）绘制系统
+	// 精灵（四边形贴图）绘制系统
 	if (!Sprite_Initialize()) {
 		return false;
 	}
+	// 文字渲染
+	if (!Font_Initialize())
+	{		return false;
+	}
 
-	// 7) 场景管理：默认进标题画面 Title_Initialize
+
+	// 场景管理：默认进标题画面 Title_Initialize
 	Scene_Initialize();
 
 	// 显示系统鼠标光标
@@ -58,6 +63,7 @@ bool Application_Initialize(HWND hWnd)
 void Application_Finalize()
 {
 	Scene_Finalize();
+	Font_Finalize();
 	FlipAnimation_Finalize();
 	Sprite_Finalize();
 	Texture_Finalize();

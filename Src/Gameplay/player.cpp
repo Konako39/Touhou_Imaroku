@@ -19,12 +19,13 @@ using namespace DirectX;
 static int g_TextureId_Player{ TEXTURE_INVALID_ID };
 static int g_TextureId_White{ TEXTURE_INVALID_ID };  // 判定点用白图（白图染色大法）
 static XMFLOAT2 g_PlayerPosition{};                   // 贴图左上角
+static bool g_FireEnabled{ true };
 
 static constexpr float kSize{ 72.0f };          // 显示宽高
 static constexpr float kSpeedHigh{ 550.0f };   // 高速：像素/秒
 static constexpr float kSpeedFocus{ 250.0f };   // 低速：约高速的 45%
 static constexpr float kFireInterval{ 0.06f };  // 连射间隔（秒）→ 约 16.7 发/秒
-static constexpr float kHitboxRadius{ 6.0f };   // 判定点半径
+static constexpr float kHitboxRadius{ 4.0f };   // 判定点半径为4
 
 static constexpr float kPi{ 3.14159265f };
 static constexpr float kAngleUp{ -kPi * 0.5f }; // 正上方 = -π/2
@@ -69,7 +70,7 @@ XMFLOAT2 GamePlayer_GetCenter()
 CollisionCircle GamePlayer_GetHitbox()
 {
 	const XMFLOAT2 c = GamePlayer_GetCenter();
-	return { c.x, c.y, kHitboxRadius };    // 圆心 = 机体中心，半径 = 6
+	return { c.x, c.y, kHitboxRadius };    // 圆心 = 机体中心
 }
 
 bool GamePlayer_IsFocus()
@@ -86,7 +87,9 @@ void GamePlayer_AddPower(int amount)
 }
 
 
-
+void GamePlayer_SetFireEnabled(bool enabled) {
+	g_FireEnabled = enabled;
+}
 
 
 //开火，P等级和是否集中决定弹型
@@ -158,6 +161,7 @@ static bool TryBomb() {
 
 void GamePlayer_Initialize(float startX, float startY)
 {
+	g_FireEnabled = true;
 	g_State = kStateAlive;
 	g_StateTimer = 0.0f;
 	g_BombTimer = 0.0f;
@@ -260,8 +264,9 @@ void GamePlayer_Update(float delta_time)
 	g_PlayerPosition.y = std::clamp(g_PlayerPosition.y, PLAYFIELD_TOP, PLAYFIELD_BOTTOM - kSize);
 
 	// ----- 5) Z 连射-----
-	g_FireTimer -= delta_time;                               // 
-	if (InputKeyboard_IsPress(KK_Z) && g_FireTimer <= 0.0f) {// 按着 Z 且冷却好了
+	g_FireTimer -= delta_time; 
+	if (g_FireEnabled && InputKeyboard_IsPress(KK_Z) && g_FireTimer <= 0.0f) {
+		// 启用开火了且按着 Z 且冷却好了
 		Fire();
 		g_FireTimer = kFireInterval;                         // 重置冷却
 	}

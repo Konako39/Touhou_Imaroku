@@ -14,6 +14,13 @@ void Texture_Finalize();
 
 // 加载图片；同一路径只加载一次，返回 id。失败返回 TEXTURE_INVALID_ID
 int Texture_Load(const wchar_t* pFileName, bool bMipMap = true);
+// 把 外部创建好的 纹理登记进管理器，返回 texture_id（font 模块等用）
+// 登记后所有权归管理器：用 Texture_Release 统一释放
+int Texture_AddExternal(ID3D11Resource* pTexture,
+	ID3D11ShaderResourceView* pView,
+	unsigned int width, unsigned int height);
+
+
 static constexpr int TEXTURE_INVALID_ID = -1;
 
 void Texture_Release(int texture_id);
