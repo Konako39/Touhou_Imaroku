@@ -31,6 +31,9 @@
     <Filter Include="Assets\Shaders">
       <UniqueIdentifier>{33333333-3333-3333-3333-333333333331}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Hud">
+      <UniqueIdentifier>{c5988b5b-0feb-469b-bd46-b418f6e60c20}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Src\Main\main.cpp">
@@ -119,6 +122,12 @@
     </ClCompile>
     <ClCompile Include="Src\Gameplay\dialogue.cpp">
       <Filter>Src\Gameplay</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Gameplay\boss.cpp">
+      <Filter>Src\Gameplay</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Hud\hud.cpp">
+      <Filter>Src\Hud</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -211,6 +220,12 @@
     </ClInclude>
     <ClInclude Include="Src\Gameplay\dialogue.h">
       <Filter>Src\Gameplay</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Gameplay\boss.h">
+      <Filter>Src\Gameplay</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Hud\hud.h">
+      <Filter>Src\Hud</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|x64">
@@ -82,10 +82,12 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Src\Core\font.cpp" />
+    <ClCompile Include="Src\Gameplay\boss.cpp" />
     <ClCompile Include="Src\Gameplay\danmaku.cpp" />
     <ClCompile Include="Src\Gameplay\dialogue.cpp" />
     <ClCompile Include="Src\Gameplay\item.cpp" />
     <ClCompile Include="Src\Gameplay\score.cpp" />
+    <ClCompile Include="Src\Hud\hud.cpp" />
     <ClCompile Include="Src\Main\main.cpp" />
     <ClCompile Include="Src\Main\application.cpp" />
     <ClCompile Include="Src\Core\direct3d.cpp" />
@@ -114,10 +116,12 @@
   <ItemGroup>
     <ClInclude Include="playfield.h" />
     <ClInclude Include="Src\Core\font.h" />
+    <ClInclude Include="Src\Gameplay\boss.h" />
     <ClInclude Include="Src\Gameplay\danmaku.h" />
     <ClInclude Include="Src\Gameplay\dialogue.h" />
     <ClInclude Include="Src\Gameplay\item.h" />
     <ClInclude Include="Src\Gameplay\score.h" />
+    <ClInclude Include="Src\Hud\hud.h" />
     <ClInclude Include="Src\Main\application.h" />
     <ClInclude Include="Src\Core\direct3d.h" />
     <ClInclude Include="Src\Core\shader.h" />

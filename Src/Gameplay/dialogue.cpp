@@ -42,7 +42,7 @@ static void UnloadPortraits()
 	for (int i = 0;i < g_LeftCount;++i) Texture_Release(g_LeftTex[i]);
 	for (int i = 0;i < g_RightCount;++i) Texture_Release(g_RightTex[i]);
 	g_LeftCount = g_RightCount = 0;
-	Texture_Release(g_TexWhite);
+	//Texture_Release(g_TexWhite); 这里不释放白图，这图仍然会在游戏结束的时候释放
 	g_TexWhite = TEXTURE_INVALID_ID;
 }
 
@@ -131,8 +131,8 @@ static void DrawPortrait(bool left, int texId, float alpha, float slide, bool li
 
 	// 左侧从左滑入，右侧从右滑入（slide: 1 = 还在门外 → 0 = 就位）
 	const float x = left
-		? PLAYFIELD_LEFT - 130.0f - slide * 200.0f              // 左：往左退 200px
-		: PLAYFIELD_RIGHT - kPortraitW + 30.0f + slide * 200.0f; // 右：往右退 200px
+		? PLAYFIELD_LEFT - 160.0f - slide * 200.0f              // 左：往左退 200px
+		: PLAYFIELD_RIGHT - kPortraitW + 200.0f + slide * 200.0f; // 右：往右退 200px
 
 	// 说话方全亮；沉默方暗成灰
 	const float c = lit ? 1.0f : 0.45f;

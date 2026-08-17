@@ -22,6 +22,7 @@ struct EnemyBullet {
 	float accel{};//每秒速度变化量 加速减速弹
 	float turn{};//每秒角度变化量 螺旋弹那种
 	float age{};//已经存活秒数
+	bool grazed{};//是否已被擦弹
 	BulletKind kind{}; //弹种 大小和判定半径
 	XMFLOAT4 color{1,1,1,1};
 };
@@ -68,6 +69,7 @@ void Danmaku_Fire(BulletKind kind, const XMFLOAT4& color,
 		return;
 	}
 	EnemyBullet& b = g_Bullets[g_Count++];
+	b.grazed = false;
 	b.x = x;
 	b.y = y;
 	b.angle = angle;
@@ -159,3 +161,20 @@ CollisionCircle Danmaku_GetCollision(int index) {
 	return {b.x,b.y,kkind[b.kind].radius};
 }
 
+//擦弹
+int Danmaku_CheckGraze(const CollisionCircle& graze_circle)
+{
+	int count = 0;
+	for (int i = 0; i < g_Count; ++i) {
+		EnemyBullet& b = g_Bullets[i];
+		if (b.grazed) continue;// 擦过了，跳过
+
+		const CollisionCircle c{ b.x, b.y, kkind[b.kind].radius };
+
+		if (Collision_isOverlap(graze_circle, c)) {
+			b.grazed = true;// 设置为已擦过
+			++count;
+		}
+	}
+	return count;
+}

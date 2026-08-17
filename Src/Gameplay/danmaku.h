@@ -52,3 +52,7 @@ void Danmaku_FireRing(BulletKind kind, const DirectX::XMFLOAT4& color,
 //判定
 int Danmaku_ActiveCount();
 CollisionCircle Danmaku_GetCollision(int index);
+
+// 擦弹检测：把与 graze_circle 重叠、且从未被擦过的弹标记为已擦，
+// 返回本帧新擦到的弹数（加分逻辑由调用方处理）
+int Danmaku_CheckGraze(const CollisionCircle& graze_circle);

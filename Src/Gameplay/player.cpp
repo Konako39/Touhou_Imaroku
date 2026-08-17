@@ -13,6 +13,7 @@
 #include <cmath>
 #include "explosion.h"
 #include "danmaku.h"
+#include "boss.h"
 
 using namespace DirectX;
 
@@ -351,11 +352,12 @@ void GamePlayer_Kill() {
 	GameExplosion_Create(kPlayerExplosion, c.x - 64.0f, c.y - 64.0f);
 
 	Danmaku_ClearAll();   // 清屏消弹
+	Boss_NotifyPlayerFail(); //收取失败通知
 
 }
 
 bool GamePlayer_IsAlive() { return g_State != kStateDying; }
-bool GamePlayer_IsInvincible() { return g_InvincibleTimer > 0.0f; }
+bool GamePlayer_IsInvincible() { return g_InvincibleTimer > 0.0f; }//是否无敌
 bool GamePlayer_IsBombing() { return g_BombTimer > 0.0f; }
 bool GamePlayer_IsGameOver() { return g_GameOver; }
 int  GamePlayer_GetLives() { return g_Lives; }
