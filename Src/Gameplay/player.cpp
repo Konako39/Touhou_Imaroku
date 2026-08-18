@@ -356,6 +356,27 @@ void GamePlayer_Kill() {
 
 }
 
+void GamePlayer_ResetRun()//新开一局
+{
+	g_Lives = 2;
+	g_Bombs = 3;
+	g_Power = 0;
+	g_GameOver = false;
+}
+
+void GamePlayer_ContinueRun()
+{
+	g_Lives = 2;
+	g_Bombs = 3;
+	g_GameOver = false;
+	g_State = kStateAlive;
+	g_StateTimer = 0.0f;
+	g_PlayerPosition = { PLAYFIELD_CENTER_X - kSize * 0.5f, PLAYFIELD_BOTTOM - 120.0f };
+	g_InvincibleTimer = kRespawnInvincible;   // 续关也给无敌
+}
+
+
+
 bool GamePlayer_IsAlive() { return g_State != kStateDying; }
 bool GamePlayer_IsInvincible() { return g_InvincibleTimer > 0.0f; }//是否无敌
 bool GamePlayer_IsBombing() { return g_BombTimer > 0.0f; }

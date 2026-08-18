@@ -7,3 +7,5 @@ void Game_Draw();
 
 // 当前这局游戏已经跑了多少秒（敌人运动会用到）
 float Game_GetAccumulatedTime();
+
+void Game_RequestNewRun();

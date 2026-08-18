@@ -126,10 +126,10 @@ void Hud_Draw()
 		const float noW = Font_MeasureWidth(g_TitleNo, 30.0f);
 		const float nameW = Font_MeasureWidth(g_TitleName, 46.0f);
 
-		Font_Draw(g_TitleNo, cx - noW * 0.5f, PLAYFIELD_CENTER_Y - 70.0f, 300.0f,
+		Font_Draw(g_TitleNo, cx - noW * 0.5f, PLAYFIELD_CENTER_Y - 70.0f, 30.0f,
 			// 中心 - 半个宽 居中
 			XMFLOAT4{ 0.8f, 0.8f, 1.0f, a });
-		Font_Draw(g_TitleName, cx - nameW * 0.5f, PLAYFIELD_CENTER_Y - 26.0f, 460.0f,
+		Font_Draw(g_TitleName, cx - nameW * 0.5f, PLAYFIELD_CENTER_Y - 26.0f, 46.0f,
 			XMFLOAT4{ 1.0f, 1.0f, 1.0f, a });
 	}
 }

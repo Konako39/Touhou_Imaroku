@@ -33,7 +33,7 @@ void Background_Finalize()
 	g_TexFar = g_TexNear = TEXTURE_INVALID_ID;
 }
 
-void BackGround_SetScrollSpeed(float far_speed, float near_speed)
+void Background_SetScrollSpeed(float far_speed, float near_speed)
 {
 	g_SpeedFar = far_speed;
 	g_SpeedNear = near_speed;

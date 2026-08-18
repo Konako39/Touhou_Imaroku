@@ -103,8 +103,10 @@
     <ClCompile Include="Src\Collision\collision.cpp" />
     <ClCompile Include="Src\Collision\DEBUG.cpp" />
     <ClCompile Include="Src\Scene\background.cpp" />
+    <ClCompile Include="Src\Scene\result.cpp" />
     <ClCompile Include="Src\Scene\scene.cpp" />
     <ClCompile Include="Src\Scene\stage.cpp" />
+    <ClCompile Include="Src\Scene\stagedata.cpp" />
     <ClCompile Include="Src\Scene\title.cpp" />
     <ClCompile Include="Src\Scene\pause.cpp" />
     <ClCompile Include="Src\Scene\game.cpp" />
@@ -137,8 +139,10 @@
     <ClInclude Include="Src\Collision\collision.h" />
     <ClInclude Include="Src\Collision\DEBUG.h" />
     <ClInclude Include="Src\Scene\background.h" />
+    <ClInclude Include="Src\Scene\result.h" />
     <ClInclude Include="Src\Scene\scene.h" />
     <ClInclude Include="Src\Scene\stage.h" />
+    <ClInclude Include="Src\Scene\stagedata.h" />
     <ClInclude Include="Src\Scene\title.h" />
     <ClInclude Include="Src\Scene\pause.h" />
     <ClInclude Include="Src\Scene\game.h" />

@@ -24,7 +24,7 @@ enum Scene
 {
 	kTitle,   // 标题画面
 	kGame,    // 正式玩的场景
-	kResult,  // 结果画面（枚举留着，本工程还没做）
+	kResult,  // 结果画面
 	kPause    // 暂停画面
 };
 

@@ -5,6 +5,7 @@
 #include "title.h"
 #include "game.h"
 #include "pause.h"
+#include "result.h"
 
 // 当前正在跑的场景 / 登记好的下一个场景（一开始都是标题）
 static Scene g_CurrentScene{ kTitle };
@@ -17,6 +18,7 @@ void Scene_Initialize()
 	case kTitle: Title_Initialize(); break;
 	case kGame:  Game_Initialize();  break;
 	case kPause: Pause_Initialize(); break;
+	case kResult: Result_Initialize(); break;
 	default: break;
 	}
 }
@@ -27,6 +29,7 @@ void Scene_Finalize()
 	case kTitle: Title_Finalize(); break;
 	case kGame:  Game_Finalize();  break;
 	case kPause: Pause_Finalize(); break;
+	case kResult: Result_Finalize(); break;
 	default: break;
 	}
 }
@@ -37,6 +40,7 @@ void Scene_Update(float delta_time)
 	case kTitle: Title_Update(delta_time); break;
 	case kGame:  Game_Update(delta_time);  break;
 	case kPause: Pause_Update(delta_time); break;
+	case kResult: Result_Update(delta_time); break;
 	default: break;
 	}
 }
@@ -47,6 +51,7 @@ void Scene_Draw()
 	case kTitle: Title_Draw(); break;
 	case kGame:  Game_Draw();  break;
 	case kPause: Pause_Draw(); break;
+	case kResult: Result_Draw(); break;
 	default: break;
 	}
 }

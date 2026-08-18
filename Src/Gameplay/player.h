@@ -29,3 +29,6 @@ void GamePlayer_AddBomb(int n);
 void GamePlayer_Kill();
 
 void GamePlayer_SetFireEnabled(bool enabled);
+
+void GamePlayer_ResetRun();      // 新开一局：状态全回默认
+void GamePlayer_ContinueRun();   // Continue：残机/B回满 P保留

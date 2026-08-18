@@ -1,13 +1,13 @@
-//=============================================================================
+//===========================
 // title.cpp —— 标题画面
-// 谁调用：Scene_Initialize / Update / Draw / Finalize（当前场景是 kTitle 时）
-//=============================================================================
+//===========================
 #include "title.h"
 #include "textureManager.h"
 #include "sprite.h"
 #include "direct3d.h"
 #include "input_keyboard.h"
 #include "scene.h"
+#include "game.h"
 
 // 标题背景图在纹理管理器里的编号（-1 表示无效）
 static int g_TextureTitleBgId{ TEXTURE_INVALID_ID };
@@ -27,9 +27,10 @@ void Title_Finalize()
 
 void Title_Update(float)
 {
-	// IsTrigger：只在“刚按下”的那一帧为 true（按住不算）
-	if (InputKeyboard_IsTrigger(KK_SPACE)) {
-		Scene_SetNextScene(kGame); // 下一帧 Application_Update 开头会切到游戏
+	if (InputKeyboard_IsTrigger(KK_Z) || InputKeyboard_IsTrigger(KK_SPACE)) {
+		Game_RequestNewRun();          // 宣告这是新的一局
+		Scene_SetNextScene(kGame);
+		// 下一帧 Application_Update 开头会切到游戏
 	}
 }
 

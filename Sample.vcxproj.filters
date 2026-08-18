@@ -129,6 +129,12 @@
     <ClCompile Include="Src\Hud\hud.cpp">
       <Filter>Src\Hud</Filter>
     </ClCompile>
+    <ClCompile Include="Src\Scene\stagedata.cpp">
+      <Filter>Src\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Scene\result.cpp">
+      <Filter>Src\Scene</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Src\Main\application.h">
@@ -226,6 +232,12 @@
     </ClInclude>
     <ClInclude Include="Src\Hud\hud.h">
       <Filter>Src\Hud</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Scene\stagedata.h">
+      <Filter>Src\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Scene\result.h">
+      <Filter>Src\Scene</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
