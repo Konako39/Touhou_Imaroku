@@ -141,6 +141,15 @@
     <ClCompile Include="Src\Gameplay\sfx.cpp">
       <Filter>Src\Gameplay</Filter>
     </ClCompile>
+    <ClCompile Include="Src\Gameplay\pattern.cpp">
+      <Filter>Src\Gameplay</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Scene\transition.cpp">
+      <Filter>Src\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Gameplay\settings.cpp">
+      <Filter>Src\Gameplay</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Src\Main\application.h">
@@ -251,6 +260,18 @@
     <ClInclude Include="Src\Gameplay\sfx.h">
       <Filter>Src\Gameplay</Filter>
     </ClInclude>
+    <ClInclude Include="sprite_animation.h">
+      <Filter>Src\Animation</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Gameplay\pattern.h">
+      <Filter>Src\Gameplay</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Scene\transition.h">
+      <Filter>Src\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Gameplay\settings.h">
+      <Filter>Src\Gameplay</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Assets\Shaders\shader_pixel_2d.hlsl">
@@ -278,9 +299,6 @@
     <None Include="docs\14-角色动画与自机系统.md" />
     <None Include="docs\15-弹幕语法与关卡导演.md" />
     <None Include="docs\16-现代化流程与可访问性.md" />
-    <None Include="docs\17-云端排行榜.md" />
-    <None Include="docs\appendix-A-素材规格清单.md" />
-    <None Include="docs\appendix-B-排错急救室.md" />
-    <None Include="docs\README.md" />
+    <None Include="docs\17-视觉基础修正.md" />
   </ItemGroup>
 </Project>

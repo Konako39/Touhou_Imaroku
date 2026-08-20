@@ -6,10 +6,13 @@
 #include "game.h"
 #include "pause.h"
 #include "result.h"
+#include "transition.h"
 
 // 当前正在跑的场景 / 登记好的下一个场景（一开始都是标题）
 static Scene g_CurrentScene{ kTitle };
 static Scene g_NextScene{ kTitle };
+
+static void ApplySceneChange();
 
 void Scene_Initialize()
 {
@@ -58,18 +61,18 @@ void Scene_Draw()
 
 void Scene_SetNextScene(Scene scene)
 {
-	// 只记下来，真正切换在 Scene_Change（Application_Update 开头会调）
+	if (scene == g_CurrentScene) return;
+	if (Transition_IsBusy()) return;
+
 	g_NextScene = scene;
+	Transition_Start(ApplySceneChange);
+	//这里调用下面那个函数，等action结束后，transition里转场
 }
 
-void Scene_Change()
+static void ApplySceneChange()
 {
-	// 没变化就什么都不做
-	if (g_NextScene == g_CurrentScene) {
-		return;
-	}
-	// 先拆旧场景资源，再装新场景
-	Scene_Finalize();
-	g_CurrentScene = g_NextScene;
-	Scene_Initialize();
+	// 此函数只会被 Transition 在全黑时调用一次。
+	Scene_Finalize();			   // 先释放旧场景资源
+	g_CurrentScene = g_NextScene;  // 再提交待切换场景
+	Scene_Initialize();            // 最后初始化新场景资源
 }

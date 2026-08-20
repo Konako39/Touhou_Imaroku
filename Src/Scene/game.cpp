@@ -30,6 +30,8 @@
 #include "stagedata.h"
 #include "sound.h"
 #include "sfx.h"
+#include "transition.h"
+#include "settings.h"
 
 // 本局累计时间（秒），从进入游戏场景开始算
 static float g_AccumulatedTime{};
@@ -46,6 +48,7 @@ static int g_PauseCursor{ 0 };   // 0=继续 1=回标题
 
 
 static float g_ClearTimer{ 0.0f };
+static int g_PendingStage{ 1 };
 
 
 //===================定义结束，函数开始======================
@@ -85,7 +88,11 @@ static void SetupStage(int n)
 	g_GamePhase = kPhaseOpening;
 }
 
-
+static void ApplyPendingStage()
+{
+	SetupStage(g_PendingStage);
+	// 全黑时读取已登记的关卡号
+}
 
 //-----------------------------------------------------------------------------
 // 子弹打中敌人：双重循环检测圆形碰撞
@@ -246,6 +253,19 @@ void Game_Update(float delta_time)
 {
 	g_AccumulatedTime += delta_time;
 
+#ifdef _DEBUG                                     // 临时测试入口不进入 Release
+	if (InputKeyboard_IsTrigger(KK_F1)) {           // F1 切换敌弹轮廓
+		Settings_Edit().high_contrast_bullets =      // 通过 Edit 明确修改设置
+			!Settings_Get().high_contrast_bullets;    // 取反当前值
+	}
+	if (InputKeyboard_IsTrigger(KK_F2)) {           // F2 切换自动射击
+		Settings_Edit().auto_fire = !Settings_Get().auto_fire; // 取反当前值
+	}
+	if (InputKeyboard_IsTrigger(KK_F3)) {           // F3 切换低速键模式
+		Settings_Edit().focus_toggle = !Settings_Get().focus_toggle; // 取反当前值
+	}
+#endif         
+
 	if (InputKeyboard_IsTrigger(KK_ENTER)) {
 		g_Paused = !g_Paused;
 		g_PauseCursor = 0;
@@ -316,17 +336,21 @@ void Game_Update(float delta_time)
 				Scene_SetNextScene(kResult);         // 三关全破 → 全破画面 游戏结束画面
 			}
 			else {
-				SetupStage(g_CurrentStage + 1);      // 下一关
+				g_PendingStage = g_CurrentStage + 1; // 记录下一关
+				Transition_Start(ApplyPendingStage); // 把重装动作交给全黑回调
+				//意思就是不在可见的状态下切换 黑了后再切
 			}
 		}
 		break;
 
 	case kPhaseGameOver:
 		if (InputKeyboard_IsTrigger(KK_Z)) {
-			// Continue：回满残机 Bomb，分数清零
+
 			GamePlayer_ContinueRun();
 			Score_Reset();
-			SetupStage(g_CurrentStage);  // 本关重来
+			g_PendingStage = g_CurrentStage;
+			// 记录要重开的当前关
+			Transition_Start(ApplyPendingStage);
 		}
 		if (InputKeyboard_IsTrigger(KK_X)) {
 			Scene_SetNextScene(kTitle);

@@ -7,6 +7,7 @@
 #include <xaudio2.h> //
 #include <vector>
 #include <cstdio>
+#include <algorithm> 
 
 #pragma comment(lib,"xaudio2.lib")
 //链 xaudio2 库
@@ -180,3 +181,10 @@ void Sound_StopBGM()
 	g_Bgm.valid = false;
 }
 
+void Sound_SetMasterVolume(float volume)
+{
+	if (!g_pMaster) return;
+
+	g_pMaster->SetVolume(std::clamp(volume, 0.0f, 1.0f)); 
+	// 一次影响所有子声音
+}

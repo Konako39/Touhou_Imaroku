@@ -14,6 +14,28 @@ struct StageEvent
 
 //=========================关卡脚本=========================
 
+/*
+#ifdef _DEBUG
+static const StageEvent kPatternTest[]{
+	// 时间 0：自机狙扇形
+	{ 0.0f, { kEnemyMid, 0.20f, kMoveDownStopLeave,
+		kShotPatternAimedFan, 5000, kItemPoint, 0 } },
+
+		// 时间 6：多层花形
+		{ 6.0f, { kEnemyMid, 0.40f, kMoveDownStopLeave,
+			kShotPatternFlower, 5000, kItemPoint, 0 } },
+
+			// 时间 12：带缺口的横向弹墙
+			{ 12.0f, { kEnemyMid, 0.60f, kMoveDownStopLeave,
+				kShotPatternGapCurtain, 5000, kItemPoint, 0 } },
+
+				// 时间 18：同方向速度列
+				{ 18.0f, { kEnemyMid, 0.80f, kMoveDownStopLeave,
+					kShotPatternSpeedColumn, 5000, kItemPoint, 0 } },
+};
+#endif
+*/
+
 // 第一关
 static const StageEvent kStage1[]{
 
@@ -222,6 +244,7 @@ struct StageScript {
 };
 
 static const StageScript kScripts[]{
+	/*{kPatternTest, static_cast<int>(sizeof(kPatternTest) / sizeof(kPatternTest[0]))},*/
 	{ kStage1, static_cast<int>(sizeof(kStage1) / sizeof(kStage1[0])) },
 	{ kStage2, static_cast<int>(sizeof(kStage2) / sizeof(kStage2[0])) },
 	{ kStage3, static_cast<int>(sizeof(kStage3) / sizeof(kStage3[0])) },

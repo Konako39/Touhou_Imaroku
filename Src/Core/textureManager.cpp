@@ -17,6 +17,8 @@ struct Texture {
 	unsigned int height = 0;
 	ID3D11Resource* pTexture = nullptr; // 纹理本体（显存里的图）
 	ID3D11ShaderResourceView* pTextureView = nullptr; // 着色器怎么“看”这张图
+	unsigned int reference_count = 0; 
+	// 有多少次成功 Load 尚未被对应 Release
 };
 
 static Texture g_Textures[TEXTURE_MAX];
@@ -41,7 +43,8 @@ int Texture_Load(const wchar_t* pFileName, bool bMipMap)
 		if (!g_Textures[i].pTexture) continue;
 		// 同じファイル名が見つかったら、そのIDを返す（新しく作らない）
 		if (g_Textures[i].filename == pFileName) {
-			return i;
+			++g_Textures[i].reference_count; // 复用同一 GPU 资源，但新增一次持有
+			return i;                        // 返回相同纹理槽编号
 		}
 	}//找到了就返回，没找到continue	都没找到↓
 
@@ -73,6 +76,9 @@ int Texture_Load(const wchar_t* pFileName, bool bMipMap)
 		g_Textures[i].width = t2desc.Width;
 		g_Textures[i].height = t2desc.Height;
 		g_Textures[i].filename = pFileName;
+		//新纹理成功加载，写入
+		g_Textures[i].reference_count = 1;
+		// 首次成功加载，创建者持有第一份引用，之后一样的话是这个count+1
 		return i;
 		//找到后传给pTexture 然后拿到宽高和文件名，赋值给g_Textures[i]
 	}
@@ -94,7 +100,8 @@ int Texture_AddExternal(ID3D11Resource* pTexture,
 		g_Textures[i].width = width;
 		g_Textures[i].height = height;
 		g_Textures[i].filename = L"@external";   // 假路径，防止和真文件撞名
-												//可以加个i解决
+		g_Textures[i].reference_count = 1; 
+
 		return i;                                // 返回槽位下标 = texture_id
 	}
 	return TEXTURE_INVALID_ID;   // 满了
@@ -110,12 +117,24 @@ void Texture_Release(int texture_id)
 	if (texture_id < 0 || texture_id >= TEXTURE_MAX) {
 		return;
 	}
-	Texture& t = g_Textures[texture_id];
-	SAFE_RELEASE(t.pTextureView);
-	SAFE_RELEASE(t.pTexture);
-	t.filename.clear();
-	t.width = 0;
-	t.height = 0;
+	Texture& texture = g_Textures[texture_id];
+
+	if (!texture.pTexture) return;// 空槽不再重复释放
+
+	if (texture.reference_count > 1) {// 有多个导入和持有
+		--texture.reference_count;
+		// 当前调用只归还自己的一份
+		return;
+		// GPU 资源继续存活 不放了
+	}
+
+	SAFE_RELEASE(texture.pTextureView);
+	// 走到这里代表是最后一份引用，释放
+	SAFE_RELEASE(texture.pTexture);
+	texture.filename.clear();
+	texture.width = 0;
+	texture.height = 0;
+	texture.reference_count = 0;
 }
 
 void Texture_Release(const int* pTextureIDs, int count)
@@ -133,7 +152,10 @@ void Texture_Release(const int* pTextureIDs, int count)
 
 void Texture_AllRelease()
 {
-	for (int i = 0; i < TEXTURE_MAX; i++) {
+	for (int i = 0; i < TEXTURE_MAX; ++i) { 
+		if (!g_Textures[i].pTexture) continue;
+		g_Textures[i].reference_count = 1;
+		//强制最后一份
 		Texture_Release(i);
 	}
 }

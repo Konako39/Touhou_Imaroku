@@ -43,8 +43,12 @@ static void UnloadPortraits()
 	for (int i = 0;i < g_LeftCount;++i) Texture_Release(g_LeftTex[i]);
 	for (int i = 0;i < g_RightCount;++i) Texture_Release(g_RightTex[i]);
 	g_LeftCount = g_RightCount = 0;
-	//Texture_Release(g_TexWhite); 这里不释放白图，这图仍然会在游戏结束的时候释放
-	g_TexWhite = TEXTURE_INVALID_ID;
+
+	if (g_TexWhite != TEXTURE_INVALID_ID) {
+		Texture_Release(g_TexWhite);// 对话模块归还自己的白图引用
+		g_TexWhite = TEXTURE_INVALID_ID;// 清掉失效编号
+	}
+	//清理两侧立绘和对话框
 }
 
 void Dialogue_Start(const DialogueScript* script)

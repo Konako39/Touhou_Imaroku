@@ -5,6 +5,7 @@
 #include "danmaku.h"
 #include "playfield.h"
 #include <cmath>
+#include "pattern.h"
 
 extern bool BossFireEvery(int slot, float interval, float dt);  
 // boss的节拍器 每一个弹幕的单独计算

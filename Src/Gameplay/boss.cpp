@@ -2,7 +2,6 @@
 //BOSS状态机
 //-----------------
 #include "boss.h"
-#include "boss.h"
 #include "playfield.h"
 #include "danmaku.h"
 #include "item.h"
@@ -75,12 +74,28 @@ static void ResetFireTimers()
 	for (int i = 0; i < 4; ++i) g_FireAcc[i] = 0.0f;
 }
 
-
 static void EnterState(BossState s)
 {
 	g_State = s;
 	g_Timer = 0.0f;
 }
+
+static float GetBossDrawWidth()
+{
+	if (!g_Def || g_TexId == TEXTURE_INVALID_ID) return 0.0f;
+
+	const DirectX::XMUINT2 texture_size = Texture_GetSize(g_TexId);
+	// 读取源图像素尺寸
+	if (texture_size.y == 0) return g_Def->size;
+
+	const float aspect =
+		// 计算源图宽高比
+		static_cast<float>(texture_size.x) /
+		static_cast<float>(texture_size.y); 
+	return g_Def->size * aspect; 
+	// size 表示显示高度，据此求宽度
+}
+
 
 static void StartPhase(int phase)
 {
@@ -99,7 +114,7 @@ void Boss_Start(const BossDef* def)
 {
 	g_Def = def;
 	g_TexId = Texture_Load(def->texture_file);
-	g_TexWhite = Texture_Load(L"Assets/Images/Character/1DBOSS_EMO/emo_jiti.png");
+	g_TexWhite = Texture_Load(L"Assets/Images/white.png");
 
 	// 从弹幕区上方【正外侧】出发
 	g_X = PLAYFIELD_CENTER_X;
@@ -280,8 +295,12 @@ void Boss_Draw()
 
 	// ---- 机体（击破演出中闪烁淡出）----
 	if (g_State != kBossExplode || fmodf(g_Timer, 0.1f) < 0.05f) {
-		const float s = g_Def->size;
-		Sprite_Draw(g_TexId, g_X - s * 0.5f, g_Y - s * 0.5f, s, s);
+		const float draw_h = g_Def->size;
+		const float draw_w = GetBossDrawWidth();
+		// 根据源图比例计算显示宽度
+		Sprite_Draw( g_TexId,
+			g_X - draw_w * 0.5f, g_Y - draw_h * 0.5f,
+			draw_w,draw_h);
 	}
 
 	// ---- 战斗 UI：血条/名字/符卡名/剩余时间 ----

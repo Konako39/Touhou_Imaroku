@@ -31,5 +31,3 @@ enum Scene
 // 登记“下一帧要切到哪个场景”（不会立刻切，等 Scene_Change）
 void Scene_SetNextScene(Scene scene);
 
-// 真正执行切换：旧场景 Finalize → 新场景 Initialize
-void Scene_Change();

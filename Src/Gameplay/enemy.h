@@ -1,9 +1,11 @@
 #pragma once
 #include "collision.h"
 #include "item.h"
+#include <algorithm> 
+#include <DirectXMath.h>
 
 //=============================================================================
-// enemy —— 敌人池：脚本给出生单，这里负责演
+// enemy 敌人池
 //=============================================================================
 
 // 敌人体型 决定贴图/大小/碰撞
@@ -33,6 +35,10 @@ enum EnemyShot
 	kShotAimed3Way,  // 3-way 自机狙
 	kShotRing,       // 全方位弹环
 	kShotSpiral,     // 高速旋转螺旋（中型怪专属压制火力）
+	kShotPatternAimedFan,     // Pattern：扇形
+	kShotPatternFlower,       // Pattern：花形
+	kShotPatternGapCurtain,   // Pattern：缺口弹墙
+	kShotPatternSpeedColumn,  // Pattern：速度列
 };
 
 // 一份"出生单"：脚本表的一行就是它
@@ -61,3 +67,6 @@ void GameEnemy_ApplyDamage(int index, int damage);
 
 // Bomb 等强制全灭时用（带爆炸与掉落）
 void GameEnemy_CollideOverlap(int index);
+
+// 找离 (x,y) 最近的活敌人；找到就写入 out_center 并返回 true
+bool GameEnemy_FindNearest(float x, float y, DirectX::XMFLOAT2& out_center);

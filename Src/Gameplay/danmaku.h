@@ -18,6 +18,13 @@ enum BulletKind {
 	//真是优雅的写法（👍）
 };
 
+enum BulletBehavior
+{
+	kBehaviorStraight,    // 原有直线/加速/持续转向弹
+	kBehaviorTurnOnce,    // 到指定年龄后只转一次
+	kBehaviorStopGo,      // 先减速到 0，到指定年龄后重新启动
+};
+
 void Danmaku_Initialize();
 void Danmaku_Finalize();
 void Danmaku_Update(float delta_time);
@@ -32,6 +39,21 @@ void Danmaku_Fire(BulletKind kind, const DirectX::XMFLOAT4& color,
 	float x, float y, float angle, float speed,
 	float accel = 0.0f,float turn=0.0f);
 //xy弹中心  angle=弧度（0是右，Pi/2=下） speed速度（像素/秒） accel加速度 turn角速度 这俩不填就是直线弹
+
+// 到 x 秒时，一次性转过 多少度；触发前会闪亮并轻微放大。
+void Danmaku_FireTurnOnce(
+	BulletKind kind, const DirectX::XMFLOAT4& color,
+	float x, float y, float angle, float speed,
+	float trigger_age, float turn_rad,
+	float telegraph_time = 0.45f);
+
+// 从初速度开始减速，到0后，经过重启秒数，以重启速度再开始。
+void Danmaku_FireStopGo(
+	BulletKind kind, const DirectX::XMFLOAT4& color,
+	float x, float y, float angle,
+	float start_speed, float deceleration,
+	float restart_age, float restart_speed,
+	float telegraph_time = 0.45f);
 
 
 //自机狙 从xy看向自机的角度

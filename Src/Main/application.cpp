@@ -13,6 +13,8 @@
 #include "font.h"
 #include "sound.h"
 #include "sfx.h"
+#include "transition.h"
+#include "settings.h"
 
 //-----------------------------------------------------------------------------
 // 启动时只做一次：按依赖顺序初始化
@@ -52,10 +54,17 @@ bool Application_Initialize(HWND hWnd)
 		return false;
 	}
 
+	// 声音和场景读取设置前先装入数据
+	Settings_Load();
+	// 启动时立刻应用保存值
+	Sound_SetMasterVolume(Settings_Get().master_volume); 
+
 	//某个音效加载失败的话也启动
 	//毕竟到这里了的话XAudio2 也成功了
 	Sfx_LoadAll();
 	
+	//场景转场渐变
+	Transition_Initialize();
 
 	// 场景管理：默认进标题画面 Title_Initialize
 	Scene_Initialize();
@@ -70,7 +79,11 @@ bool Application_Initialize(HWND hWnd)
 //-----------------------------------------------------------------------------
 void Application_Finalize()
 {
+	// 销毁其他模块前先保存当前设置
+	Settings_Save();
+
 	Scene_Finalize();
+	Transition_Finalize(); //早于 Sprite_Finalize()/Texture_Finalize();
 	Font_Finalize();
 	FlipAnimation_Finalize();
 	Sprite_Finalize();
@@ -85,15 +98,19 @@ void Application_Finalize()
 //-----------------------------------------------------------------------------
 void Application_Update(float delta_time)
 {
-	// 若有人 Scene_SetNextScene，在这里真正切换场景
-	Scene_Change();
-
-	// 刷新本帧键盘/鼠标状态（游戏里用 InputKeyboard_IsPress 等查询）
+	// 输入模块仍要更新 一直更新
 	InputKeyboard_Update(delta_time);
-	InputMouse_Update();
+	InputMouse_Update(); 
 
-	// 交给当前场景（标题 / 游戏 / 暂停）
-	Scene_Update(delta_time);
+	// 转场始终计时；到全黑时会执行登记的回调。
+	Transition_Update(delta_time); 
+	// 先推进黑幕，可能在本帧换场
+
+	// 淡出和淡入期间都冻结当前场景。
+	if (!Transition_IsBusy()) {    // 只有完全空闲才推进世界
+		Scene_Update(delta_time);
+		// 防止黑幕下中弹或时间继续走 忙就不更新场景
+	}
 }
 
 //-----------------------------------------------------------------------------
@@ -105,6 +122,8 @@ void Application_Draw()
 	Direct3D_DrawBegin();
 	// 当前场景自己决定画什么（标题图 / 玩家敌人…）
 	Scene_Draw();
+	//黑屏转场
+	Transition_Draw();
 	// 把后台画布翻到屏幕上显示
 	Direct3D_Present();
 }

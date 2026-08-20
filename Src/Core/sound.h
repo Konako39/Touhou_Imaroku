@@ -16,3 +16,5 @@ void Sound_PlaySE(int se_id, float volume = 1.0f);
 // 循环播放 BGM 自动停掉上一首
 void Sound_PlayBGM(const wchar_t* wav_file, float volume = 0.6f);
 void Sound_StopBGM();
+
+void Sound_SetMasterVolume(float volume);

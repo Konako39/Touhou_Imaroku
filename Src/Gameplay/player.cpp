@@ -15,11 +15,17 @@
 #include "danmaku.h"
 #include "boss.h"
 #include "sfx.h"
+#include "../../sprite_animation.h"       // 读取序列帧编号
+#include "settings.h" 
 
 using namespace DirectX;
 
 static int g_TextureId_Player{ TEXTURE_INVALID_ID };
 static int g_TextureId_White{ TEXTURE_INVALID_ID };  // 判定点用白图（白图染色大法）
+static int g_TextureId_Option{ TEXTURE_INVALID_ID };
+static constexpr float kOptionSize{ 32.0f };//僚机
+static bool g_FocusToggleOn{ false };
+
 static XMFLOAT2 g_PlayerPosition{};                   // 贴图左上角
 static bool g_FireEnabled{ true };
 
@@ -28,6 +34,10 @@ static constexpr float kSpeedHigh{ 550.0f };   // 高速：像素/秒
 static constexpr float kSpeedFocus{ 230.0f };   // 低速
 static constexpr float kFireInterval{ 0.06f };  // 连射间隔（秒）→ 约 16.7 发/秒
 static constexpr float kHitboxRadius{ 4.0f };   // 判定点半径为4
+
+//static SpriteAnimation g_IdleAnim{ 4, 8.0f };     // 待机 4 帧，每秒 8 帧循环
+//static float g_Bank{ 0.0f };                      // -1=最左帧，0=待机，+1=最右帧
+//static float g_LastMoveX{ 0.0f };                 // 这一帧向哪边移动
 
 static constexpr float kPi{ 3.14159265f };
 static constexpr float kAngleUp{ -kPi * 0.5f }; // 正上方 = -π/2
@@ -63,6 +73,94 @@ static constexpr float kBombInvincible{ 3.0f };     // Bomb 附带无敌（必�
 static constexpr int   kDeathPowerLoss{ 100 };      // 死亡掉多少火力（100 = 一级）
 static constexpr int   kRespawnBombs{ 3 };          // 复活后 Bomb 补满到几枚
 
+//========================
+// 僚机
+//========================
+struct OptionPose                                  // 一颗僚机相对自机的位置
+{
+	float spread_x;                                 // 高速模式横向展开位置
+	float spread_y;                                 // 高速模式纵向位置
+	float focus_x;                                  // 低速模式横向收拢位置
+	float focus_y;                                  // 低速模式纵向位置
+};
+
+static float g_OptionBlend{ 0.0f };                // 0=展开，1=集中
+
+//计算僚机数量
+static int GetOptionCount()
+{
+	return std::clamp(g_Power / 100 + 1, 1, 4);
+	// 0/100/200/300 Power → 1/2/3/4 颗
+}
+
+
+// 根据当前有几颗决定排列
+static OptionPose GetOptionPose(int count, int index)
+{
+	// 1颗：正中间
+	if (count == 1) {
+		return {
+			0.0f, 24.0f,
+			0.0f, -4.0f
+		};
+	}
+
+	// 2颗：左右
+	if (count == 2) {
+		static constexpr OptionPose poses[2]{
+			{ -48.0f, 12.0f, -24.0f, -4.0f },
+			{  48.0f, 12.0f,  24.0f, -4.0f }
+		};
+
+		return poses[index];
+	}
+
+	// 3颗：左、中、右
+	if (count == 3) {
+		static constexpr OptionPose poses[3]{
+			{ -58.0f, 18.0f, -30.0f, 0.0f },
+			{   0.0f, 32.0f,   0.0f, 8.0f },
+			{  58.0f, 18.0f,  30.0f, 0.0f }
+		};
+
+		return poses[index];
+	}
+
+	// 4颗
+	static constexpr OptionPose poses[4]{
+		{ -48.0f, 12.0f, -24.0f, -4.0f },
+		{  48.0f, 12.0f,  24.0f, -4.0f },
+		{ -78.0f, 30.0f, -40.0f,  8.0f },
+		{  78.0f, 30.0f,  40.0f,  8.0f }
+	};
+
+	return poses[index];
+}
+
+static XMFLOAT2 GetOptionCenter(int index)
+{
+	const XMFLOAT2 player = GamePlayer_GetCenter();
+	const int count = GetOptionCount();
+	const OptionPose pose = GetOptionPose(count, index);
+
+	const float x =
+		pose.spread_x +
+		(pose.focus_x - pose.spread_x) * g_OptionBlend;
+	const float y =
+		pose.spread_y +
+		(pose.focus_y - pose.spread_y) * g_OptionBlend;
+	//算出僚机位置
+
+	return {
+		player.x + x,
+		player.y + y
+	};
+}
+
+
+//========================
+
+
 XMFLOAT2 GamePlayer_GetCenter()
 {
 	// 左上角 + 半个宽高 = 中心
@@ -77,7 +175,9 @@ CollisionCircle GamePlayer_GetHitbox()
 
 bool GamePlayer_IsFocus()
 {
-	return InputKeyboard_IsPress(KK_LEFTSHIFT);   // 持续性状态 → 用 IsPress
+	if (Settings_Get().focus_toggle) return g_FocusToggleOn; 
+	// 如果为切换模式直接return
+	return InputKeyboard_IsPress(KK_LEFTSHIFT);
 }
 
 int GamePlayer_GetPower() { return g_Power; }
@@ -106,26 +206,35 @@ static void Fire()
 	// min(…, 3) 封顶，Power=400 时也是 3
 	// +1 → 最低 1 级
 
-// ---- 主炮 2 发：任何等级、任何模式都有 ----
-	GamePlayerBullet_Create(x - 10.0f, y, kAngleUp, 1600.0f, 8);  // 左炮口
-	GamePlayerBullet_Create(x + 10.0f, y, kAngleUp, 1600.0f, 8);  // 右炮口
-	// 参数依次是：中心x, 中心y, 角度(-π/2=正上), 速度1600px/s, 伤害8
+// ---- 主炮 2 发：任何等级都有 ----
+	GamePlayerBullet_Create(x - 10.0f, y, kAngleUp, 1600.0f, 10);  // 左炮口
+	GamePlayerBullet_Create(x + 10.0f, y, kAngleUp, 1600.0f, 10);  // 右炮口
+	// 参数依次是：中心x, 中心y, 角度(-π/2=正上), 速度1600px/s
+
+	//僚机开火
+	const int option_count = GetOptionCount();
+	for (int i = 0;i < option_count;++i) {
+		const XMFLOAT2 option = GetOptionCenter(i);
+
+		GamePlayerBullet_CreateHoming(option.x, option.y, kAngleUp, 1500.0f, 1.2f, 4.5f);//每秒最大转4.5弧度
+	}
+
 
 	if (GamePlayer_IsFocus()) {
 		// ==== 集中射击：全部平行向上，火力堆在一条竖线上 ====
 		// 每高一级多一对，往两侧铺开，但【角度都是正上】—— 这是"集中"的定义
 		// y + 10/20/30：越外侧的炮口越靠后，视觉上像个箭头，好看
 		if (level >= 2) {
-			GamePlayerBullet_Create(x - 24.0f, y + 10.0f, kAngleUp, 1500.0f, 6);
-			GamePlayerBullet_Create(x + 24.0f, y + 10.0f, kAngleUp, 1500.0f, 6);
+			GamePlayerBullet_Create(x - 24.0f, y + 10.0f, kAngleUp, 1500.0f, 2);
+			GamePlayerBullet_Create(x + 24.0f, y + 10.0f, kAngleUp, 1500.0f, 2);
 		}
 		if (level >= 3) {
-			GamePlayerBullet_Create(x - 38.0f, y + 20.0f, kAngleUp, 1500.0f, 6);
-			GamePlayerBullet_Create(x + 38.0f, y + 20.0f, kAngleUp, 1500.0f, 6);
+			GamePlayerBullet_Create(x - 38.0f, y + 20.0f, kAngleUp, 1500.0f, 3);
+			GamePlayerBullet_Create(x + 38.0f, y + 20.0f, kAngleUp, 1500.0f, 3);
 		}
 		if (level >= 4) {
-			GamePlayerBullet_Create(x - 52.0f, y + 30.0f, kAngleUp, 1500.0f, 5);
-			GamePlayerBullet_Create(x + 52.0f, y + 30.0f, kAngleUp, 1500.0f, 5);
+			GamePlayerBullet_Create(x - 52.0f, y + 30.0f, kAngleUp, 1500.0f, 3);
+			GamePlayerBullet_Create(x + 52.0f, y + 30.0f, kAngleUp, 1500.0f, 3);
 		}
 	}
 	else {
@@ -133,16 +242,16 @@ static void Fire()
 		const float spread = 12.0f * kDeg2Rad;     // 12 度换成弧度 ≈ 0.209
 		// 位置都在中心，靠角度散开
 		if (level >= 2) {
-			GamePlayerBullet_Create(x, y, kAngleUp - spread, 1500.0f, 5);  // 偏左 12°
-			GamePlayerBullet_Create(x, y, kAngleUp + spread, 1500.0f, 5);  // 偏右 12°
+			GamePlayerBullet_Create(x, y, kAngleUp - spread, 1500.0f, 2);  // 偏左 12°
+			GamePlayerBullet_Create(x, y, kAngleUp + spread, 1500.0f, 2);  // 偏右 12°
 		}
 		if (level >= 3) {
-			GamePlayerBullet_Create(x, y, kAngleUp - spread * 2.0f, 1500.0f, 5);  // 偏 24°
-			GamePlayerBullet_Create(x, y, kAngleUp + spread * 2.0f, 1500.0f, 5);
+			GamePlayerBullet_Create(x, y, kAngleUp - spread * 2.0f, 1500.0f, 2);  // 偏 24°
+			GamePlayerBullet_Create(x, y, kAngleUp + spread * 2.0f, 1500.0f, 2);
 		}
 		if (level >= 4) {
-			GamePlayerBullet_Create(x, y, kAngleUp - spread * 3.0f, 1500.0f, 4);  // 偏 36°
-			GamePlayerBullet_Create(x, y, kAngleUp + spread * 3.0f, 1500.0f, 4);
+			GamePlayerBullet_Create(x, y, kAngleUp - spread * 3.0f, 1500.0f, 2);  // 偏 36°
+			GamePlayerBullet_Create(x, y, kAngleUp + spread * 3.0f, 1500.0f, 2);
 		}
 	}
 }
@@ -171,11 +280,16 @@ void GamePlayer_Initialize(float startX, float startY)
 	g_BombTimer = 0.0f;
 	g_InvincibleTimer = 0.0f;
 	g_GameOver = false;
+	g_FocusToggleOn = false;
 	//hbp不重置
 	//static的变量的生命周期是整个程序
 
+
 	g_TextureId_Player = Texture_Load(L"Assets/Images/Player.png");
 	g_TextureId_White = Texture_Load(L"Assets/Images/white.png");  // 判定点用
+	g_TextureId_Option = Texture_Load(L"Assets/Images/white.png");  // 僚机用
+
+	
 	g_PlayerPosition = { startX, startY };
 	g_FireTimer = 0.0f;
 	// g_Power整局重开时再清
@@ -185,8 +299,11 @@ void GamePlayer_Finalize()
 {
 	Texture_Release(g_TextureId_Player);
 	Texture_Release(g_TextureId_White);
+	Texture_Release(g_TextureId_Option);
+
 	g_TextureId_Player = TEXTURE_INVALID_ID; 
 	g_TextureId_White = TEXTURE_INVALID_ID;
+	g_TextureId_Option = TEXTURE_INVALID_ID;
 }
 
 void GamePlayer_Update(float delta_time)
@@ -240,6 +357,19 @@ void GamePlayer_Update(float delta_time)
 
 	}
 
+	//这里处理是否切换慢行
+	if (Settings_Get().focus_toggle) {
+		if (InputKeyboard_IsTrigger(KK_LEFTSHIFT)) {
+			// 只响应按下瞬间，不响应长按
+			g_FocusToggleOn = !g_FocusToggleOn;
+			// 在开与关之间翻转
+		}
+	}
+	else {
+		g_FocusToggleOn = false; 
+		// 清掉旧的切换记忆
+	}
+
 	// -----玩家行动/Alive和Respawn公用-----
 
 	// ----- 1) 方向键 → 方向向量 -----
@@ -269,8 +399,12 @@ void GamePlayer_Update(float delta_time)
 
 	// ----- 5) Z 连射-----
 	g_FireTimer -= delta_time; 
-	if (g_FireEnabled && InputKeyboard_IsPress(KK_Z) && g_FireTimer <= 0.0f) {
-		// 启用开火了且按着 Z 且冷却好了
+
+	const bool wants_fire =InputKeyboard_IsPress(KK_Z)  // 按住 Z 时希望射击
+		|| Settings_Get().auto_fire;                    // 自动保持射击意图
+
+	if (g_FireEnabled && wants_fire && g_FireTimer <= 0.0f) {
+		// 启用开火了且wants_fire为真（设置默认开火或者按住z） 且冷却好了
 		Fire();
 		g_FireTimer = kFireInterval;                         // 重置冷却
 	}
@@ -278,6 +412,13 @@ void GamePlayer_Update(float delta_time)
 	if (InputKeyboard_IsTrigger(KK_X)) {
 		TryBomb();
 	}
+
+	// ----- 7) 僚机控制
+	const float option_target = GamePlayer_IsFocus() ? 1.0f : 0.0f; // Shift 决定目标形态
+	g_OptionBlend += (option_target - g_OptionBlend)   // 朝目标靠近
+		* std::min(1.0f, 12.0f * delta_time);           // 靠近速度时间
+
+
 
 #ifdef _DEBUG
 	// 调试：按 P 加火力
@@ -297,6 +438,19 @@ void GamePlayer_Draw()
 	//死亡演出中，机体消失
 	if (g_State == kStateDying)return;
 
+	// 画僚机
+	const int option_count = GetOptionCount();
+	for (int i = 0; i < option_count; ++i)
+	{
+		const XMFLOAT2 c = GetOptionCenter(i);//获得中心
+		Sprite_Draw(
+			g_TextureId_Option,
+			c.x - kOptionSize * 0.5f,
+			c.y - kOptionSize * 0.5f,
+			kOptionSize,
+			kOptionSize
+		);
+	}
 	//无敌闪烁 每0.15秒里0.06秒不画
 	if (g_InvincibleTimer > 0.0f && fmodf(g_InvincibleTimer, 0.15f) < 0.06f) {
 		//不画机体，但要画判定点
@@ -304,6 +458,7 @@ void GamePlayer_Draw()
 	else {
 		// 画出自机
 		Sprite_Draw(g_TextureId_Player, g_PlayerPosition.x, g_PlayerPosition.y, kSize, kSize);
+	
 	}
 
 	//B演出 全屏白闪，自机中心扩散的光环
@@ -315,7 +470,8 @@ void GamePlayer_Draw()
 		//全屏白闪，透明度随进度衰减
 		Sprite_Draw(g_TextureId_White,
 			PLAYFIELD_LEFT, PLAYFIELD_TOP, PLAYFIELD_WIDTH, PLAYFIELD_HEIGHT,
-			XMFLOAT4{ 1.0f, 1.0f, 1.0f, 0.25f * (1.0f - progress) });
+			XMFLOAT4{ 1.0f, 1.0f, 1.0f, 0.25f * (1.0f - progress) * Settings_Get().flash_strenght });
+		//这里最后乘一个闪烁强度
 		
 		//扩散光环
 		Sprite_Draw(g_TextureId_Player,

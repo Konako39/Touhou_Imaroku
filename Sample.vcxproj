@@ -87,7 +87,9 @@
     <ClCompile Include="Src\Gameplay\danmaku.cpp" />
     <ClCompile Include="Src\Gameplay\dialogue.cpp" />
     <ClCompile Include="Src\Gameplay\item.cpp" />
+    <ClCompile Include="Src\Gameplay\pattern.cpp" />
     <ClCompile Include="Src\Gameplay\score.cpp" />
+    <ClCompile Include="Src\Gameplay\settings.cpp" />
     <ClCompile Include="Src\Gameplay\sfx.cpp" />
     <ClCompile Include="Src\Hud\hud.cpp" />
     <ClCompile Include="Src\Main\main.cpp" />
@@ -116,16 +118,20 @@
     <ClCompile Include="Src\Gameplay\bullet.cpp" />
     <ClCompile Include="Src\Gameplay\enemy.cpp" />
     <ClCompile Include="Src\Gameplay\explosion.cpp" />
+    <ClCompile Include="Src\Scene\transition.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="playfield.h" />
+    <ClInclude Include="sprite_animation.h" />
     <ClInclude Include="Src\Core\font.h" />
     <ClInclude Include="Src\Core\sound.h" />
     <ClInclude Include="Src\Gameplay\boss.h" />
     <ClInclude Include="Src\Gameplay\danmaku.h" />
     <ClInclude Include="Src\Gameplay\dialogue.h" />
     <ClInclude Include="Src\Gameplay\item.h" />
+    <ClInclude Include="Src\Gameplay\pattern.h" />
     <ClInclude Include="Src\Gameplay\score.h" />
+    <ClInclude Include="Src\Gameplay\settings.h" />
     <ClInclude Include="Src\Gameplay\sfx.h" />
     <ClInclude Include="Src\Hud\hud.h" />
     <ClInclude Include="Src\Main\application.h" />
@@ -154,6 +160,7 @@
     <ClInclude Include="Src\Gameplay\bullet.h" />
     <ClInclude Include="Src\Gameplay\enemy.h" />
     <ClInclude Include="Src\Gameplay\explosion.h" />
+    <ClInclude Include="Src\Scene\transition.h" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Assets\Shaders\shader_pixel_2d.hlsl">
@@ -185,10 +192,7 @@
     <None Include="docs\14-角色动画与自机系统.md" />
     <None Include="docs\15-弹幕语法与关卡导演.md" />
     <None Include="docs\16-现代化流程与可访问性.md" />
-    <None Include="docs\17-云端排行榜.md" />
-    <None Include="docs\appendix-A-素材规格清单.md" />
-    <None Include="docs\appendix-B-排错急救室.md" />
-    <None Include="docs\README.md" />
+    <None Include="docs\17-视觉基础修正.md" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

@@ -8,6 +8,7 @@
 #include "explosion.h"
 #include "animationFlip.h"
 #include "textureManager.h"
+#include <Windows.h> 
 
 struct Explosion
 {
@@ -34,8 +35,8 @@ static int g_Count{};
 static int g_TextureIds[kExplosionMax]{ TEXTURE_INVALID_ID, TEXTURE_INVALID_ID };
 
 static constexpr ExplosionInfo kInfo[kExplosionMax]{
-	{ 128, 128, 16, 4, 0.05f },
-	{ 128, 128, 16, 4, 0.05f },
+	{ 64, 64, 14, 14, 0.02f },
+	{ 64, 64, 14, 14, 0.02f },
 };
 
 static const wchar_t* kTextureFiles[kExplosionMax]{

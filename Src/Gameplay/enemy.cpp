@@ -10,6 +10,10 @@
 #include "explosion.h"
 #include <cmath>
 #include "sfx.h"
+#include <algorithm> 
+#include <DirectXMath.h>
+#include "pattern.h"
+using namespace DirectX;
 
 static constexpr float kPi{ 3.14159265f };
 static constexpr float kDeg2Rad{ kPi / 180.0f };
@@ -166,6 +170,53 @@ static void UpdateShot(Enemy& e, float delta_time)
 		e.fire_timer = 0.03f;            // 每秒约 14 次 x 4 发
 		break;
 
+	case kShotPatternAimedFan:                     // 扇形
+		Pattern::AimedFan(
+			e.x, e.y,                                 // 从当前敌人的中心发射
+			5,                                        // 一轮共 x 发
+			11.0f,                                    // 相邻两发相差 x 度
+			280.0f,                                   // 每发速度为 x 像素/秒
+			{ 1.0f, 0.45f, 0.25f, 1.0f });           // RGBA：不透明橙色
+		e.fire_timer = 0.85f;                       // x 秒后才允许发下一轮
+		break;                                      // 结束本分支，不能落入下一项
+
+	case kShotPatternFlower:
+		Pattern::Flower(
+			e.x, e.y,                              // 花心
+			8,                                     // 每层 x 个方向
+			3,                                     // x 层
+			e.age * 0.45f,                         // 整体缓慢旋转
+			175.0f,                                // 第一层速度
+			{ 0.75f, 0.45f, 1.0f, 1.0f });         // 紫色
+		e.fire_timer = 1.35f;
+		break;
+
+	case kShotPatternGapCurtain:
+	{
+		const float gap_x = PLAYFIELD_CENTER_X   // 缺口左右往返
+			+ sinf(e.age * 0.7f) * 210.0f;
+		Pattern::CurtainWithGap(
+			PLAYFIELD_TOP + 12.0f,                 // 弹墙从弹幕区顶部生成
+			gap_x,                                 // 缺口中心
+			150.0f,                                // 缺口宽度
+			54.0f,                                 // 相邻弹的水平间距
+			235.0f,                                // 向下速度
+			{ 0.35f, 0.8f, 1.0f, 1.0f });          // 蓝色
+		e.fire_timer = 1.60f;
+		break;
+	}
+
+	case kShotPatternSpeedColumn:
+		Pattern::SpeedRing(
+			e.x, e.y,
+			4,                                     // 同方向 4 档速度
+			Danmaku_AngleToPlayer(e.x, e.y),       // 发射瞬间瞄准
+			170.0f,                                // 最慢
+			410.0f,                                // 最快
+			{ 0.45f, 1.0f, 0.65f, 1.0f });         // 绿色
+		e.fire_timer = 0.90f;
+		break;
+
 	default: break;
 	}
 }
@@ -257,4 +308,23 @@ void GameEnemy_CollideOverlap(int index)
 {
 	if (index < 0 || index >= g_Count) return;
 	KillEnemy(index);                // Bomb 全杀
+}
+
+bool GameEnemy_FindNearest(float x, float y, XMFLOAT2& out_center)
+{
+	float best_d2 = FLT_MAX;                         // 当前最小距离平方，开局设成无限大
+	bool found = false;                              // 记录到底有没有敌人
+
+	for (int i = 0; i < g_Count; ++i) {         // 扫描敌人池里的有效区间
+		if (g_Enemies[i].is_dead) continue; 
+		const CollisionCircle c = GameEnemy_GetCollision(i); // 用判定圆中心做目标点
+		const float dx = c.x - x;                      // 水平距离
+		const float dy = c.y - y;                      // 垂直距离
+		const float d2 = dx * dx + dy * dy;            // 比较平方，省掉 sqrt
+		if (d2 >= best_d2) continue;                   // 没有更近的就跳过
+		best_d2 = d2;                                  // 记住新的最近距离
+		out_center = { c.x, c.y };
+		found = true;                                  // 至少找到一只
+	}
+	return found;                                    // 空场时返回 false
 }
