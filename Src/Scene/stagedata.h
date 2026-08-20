@@ -15,6 +15,7 @@ struct StageInfo
 	const wchar_t* bg_near;		  //背景的两层
 	float scroll_far;
 	float scroll_near;
+	const wchar_t* bgm;    // 本关 BGM wav
 	const DialogueScript* opening;  // 开场对话（可 nullptr）
 	const BossDef* boss;
 };

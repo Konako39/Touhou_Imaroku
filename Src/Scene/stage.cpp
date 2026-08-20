@@ -225,7 +225,7 @@ static const StageScript kScripts[]{
 	{ kStage1, static_cast<int>(sizeof(kStage1) / sizeof(kStage1[0])) },
 	{ kStage2, static_cast<int>(sizeof(kStage2) / sizeof(kStage2[0])) },
 	{ kStage3, static_cast<int>(sizeof(kStage3) / sizeof(kStage3[0])) },
-	//                   数组总字节数 ÷ 一个元素的字节数 = 元素个数
+	//数组总字节数 ÷ 一个元素的字节数 = 元素个数
 };
 
 static int g_StageNumber{ 1 };

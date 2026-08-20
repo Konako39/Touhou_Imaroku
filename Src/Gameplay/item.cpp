@@ -7,6 +7,7 @@
 #include <DirectXMath.h>
 #include <cmath>
 #include <cstdlib>
+#include "sfx.h"
 
 using namespace DirectX;
 
@@ -83,6 +84,7 @@ void GameItem_CreateScatter(ItemType type, float x, float y, int count) {
 
 //----------入手结算 奖励发放------------
 static void Collect(const Item& it) {
+	Sfx_Play(kSfxItem, 0.4f);
 	switch (it.type) {
 	case kItemPowerSmall: GamePlayer_AddPower(5);  Score_Add(10);    break;
 	case kItemPowerBig:   GamePlayer_AddPower(50); Score_Add(100);   break;

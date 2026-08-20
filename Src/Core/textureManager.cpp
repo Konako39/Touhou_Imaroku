@@ -1,6 +1,5 @@
 //=============================================================================
 // textureManager.cpp —— 管理最多 1024 张纹理
-// Title/Player/Enemy… 调 Texture_Load；Sprite_Draw 内部调 Texture_SetTexture
 //=============================================================================
 #include "textureManager.h"
 #include"direct3d.h"

@@ -9,6 +9,7 @@
 #include "textureManager.h"
 #include "explosion.h"
 #include <cmath>
+#include "sfx.h"
 
 static constexpr float kPi{ 3.14159265f };
 static constexpr float kDeg2Rad{ kPi / 180.0f };
@@ -142,7 +143,7 @@ static void UpdateShot(Enemy& e, float delta_time)
 	case kShotAimed:                     // ---- 单发自机狙 ----
 		Danmaku_Fire(KBulletSmall, { 1.0f, 0.35f, 0.35f, 1.0f },   // 红
 			e.x, e.y, Danmaku_AngleToPlayer(e.x, e.y), 280.0f);
-		e.fire_timer = 0.08f;
+		e.fire_timer = 0.15f;
 		break;
 
 	case kShotAimed3Way:                 // ---- 3-way 自机狙 ----
@@ -155,7 +156,7 @@ static void UpdateShot(Enemy& e, float delta_time)
 	case kShotRing:                      // ---- 全方位弹环 ----
 		Danmaku_FireRing(KBulletMid, { 0.4f, 0.9f, 1.0f, 1.0f },   // 青
 			e.x, e.y, e.age * 0.9f, 20, 190.0f);   // 起始角随 age 增长 → 每圈转一点
-		e.fire_timer = 0.2f;
+		e.fire_timer = 0.4f;
 		break;
 
 	case kShotSpiral:                    // ---- 高速旋转螺旋 ----
@@ -174,6 +175,8 @@ static void UpdateShot(Enemy& e, float delta_time)
 //-----------------------------------------------------------------------------
 static void KillEnemy(int index)
 {
+	Sfx_Play(kSfxEnemyDie, 0.5f);
+
 	Enemy& e = g_Enemies[index];
 
 	GameExplosion_Create(kEnemyExplosion, e.x - 64.0f, e.y - 64.0f);  // 爆炸图 128px，退半个

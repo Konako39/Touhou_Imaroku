@@ -282,16 +282,19 @@ static const BossDef kStage3Boss{
 static const StageInfo kStages[kStageCount]{
 	{ L"第一面", L"月夜の巡礼 ～ Night Bird",
 	  L"Assets/Images/bg_stage1.png", L"Assets/Images/bg_cloud.png", 60.0f, 180.0f,
+	  L"Assets/Sounds/bgm_stage1.wav",
 	  &kStage1OpeningScript, &kStage1Boss },
 
 	{ L"第二面", L"霧の湖の封鎖線 ～ Lake Sider",
 	  L"Assets/Images/bg_stage2.png", L"Assets/Images/bg_cloud.png", 90.0f, 240.0f,
+	  L"Assets/Sounds/bgm_stage1.wav",
 	  nullptr, &kStage2Boss },
 
 	{ L"最終面", L"永夜の果て ～ Imperishable",
 	  L"Assets/Images/bg_stage3.png", nullptr, 140.0f, 0.0f,   // 近景 nullptr = 单层背景
+	  L"Assets/Sounds/bgm_stage1.wav",
 	  nullptr, &kStage3Boss },
-};
+};//最后3个 bgm 对话 boss
 
 const StageInfo* StageData_Get(int stage_number)
 {

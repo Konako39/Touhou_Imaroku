@@ -10,6 +10,7 @@
 #include "input_keyboard.h"
 #include <DirectXMath.h>
 #include <cmath>     // fmodf
+#include "sfx.h"
 
 using namespace DirectX;
 
@@ -96,6 +97,7 @@ void Dialogue_Update(float delta_time)
 
 	case kTalkLine:
 		if (InputKeyboard_IsTrigger(KK_Z)) {
+			Sfx_Play(kSfxOk, 0.6f);
 			++g_LineIndex;
 			if (g_LineIndex >= g_Script->line_count) {
 				g_State = kTalkFadeOut;          // 说完了

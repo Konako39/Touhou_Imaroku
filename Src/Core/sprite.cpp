@@ -1,8 +1,5 @@
 //=============================================================================
-// sprite.cpp —— 画一张 2D 贴图矩形（游戏里人物、子弹、背景都靠它）
-//
-// 谁调用：Title_Draw / Player_Draw / Enemy_Draw / Bullet_Draw / FlipBookAnimation_Draw …
-// 我再调用：Shader_Begin / Shader_SetMatrix / Texture_SetTexture / Direct3D_GetDeviceContext
+// sprite.cpp —— 画一张 2D 贴图矩形
 //=============================================================================
 
 #include "sprite.h"
@@ -273,3 +270,46 @@ inline void Sprite_DrawCentered(int id, float cx, float cy, float w, float h) {
 	Sprite_Draw(id, cx - w * 0.5f, cy - h * 0.5f, w, h);
 }
 //中心
+
+//旋转
+void Sprite_DrawRotated(int texture_id, float center_x, float center_y,
+	float width, float height, float angle_rad, const DirectX::XMFLOAT4& color) {
+	XMFLOAT4 zeroPos{ 0.0f, 0.0f, 0.0f, 0.0f };
+	Shader_Begin();
+	Direct3D_GetDeviceContext()->UpdateSubresource(g_pTestBuffer, 0, nullptr, &zeroPos, 0, 0);
+	Direct3D_GetDeviceContext()->VSSetConstantBuffers(1, 1, &g_pTestBuffer);
+
+	XMMATRIX mtx =
+		XMMatrixTranslation(-0.5f, -0.5f, 0.0f) *          // 把 0~1 的方块挪到 中心在原点
+		XMMatrixScaling(width, height, 1.0f) *             // 缩放到目标大小
+		XMMatrixRotationZ(angle_rad) *                     // 绕原点旋转  所以要先归心
+		XMMatrixTranslation(center_x, center_y, 0.0f) *    // 平移到屏幕上的目标中心
+		XMMatrixOrthographicOffCenterLH(                   // 屏幕像素坐标 → GPU 的 -1~1
+			0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, 0.0f, 0.0f, 1.0f);
+	Shader_SetMatrix(mtx);
+
+	// ---- 顶点：一个单位方块（0~1），实际形状全靠上面的矩阵变换 ----
+	D3D11_MAPPED_SUBRESOURCE msr;
+	Direct3D_GetDeviceContext()->Map(g_pVertexBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &msr);
+	Vertex* vert = (Vertex*)msr.pData;
+	vert[0].position = { 0.0f, 0.0f, 0.0f };
+	vert[1].position = { 1.0f, 0.0f, 0.0f };
+	vert[2].position = { 0.0f, 1.0f, 0.0f };
+	vert[3].position = { 1.0f, 1.0f, 0.0f };
+	for (int i = 0; i < 4; ++i) vert[i].color = color;
+	vert[0].texooord = { 0.0f, 0.0f };
+	vert[1].texooord = { 1.0f, 0.0f };
+	vert[2].texooord = { 0.0f, 1.0f };
+	vert[3].texooord = { 1.0f, 1.0f };
+	Direct3D_GetDeviceContext()->Unmap(g_pVertexBuffer, 0);
+
+	UINT stride = sizeof(Vertex);
+	UINT offset = 0;
+	Direct3D_GetDeviceContext()->IASetVertexBuffers(0, 1, &g_pVertexBuffer, &stride, &offset);
+	Direct3D_GetDeviceContext()->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+	Direct3D_GetDeviceContext()->PSSetSamplers(0, 1, &g_pSamplerState);
+	Texture_SetTexture(texture_id);
+	Direct3D_GetDeviceContext()->OMSetBlendState(g_pBlendState, nullptr, 0xffffffff);
+	Direct3D_GetDeviceContext()->OMSetDepthStencilState(g_pDepthStencilState, 0);
+	Direct3D_GetDeviceContext()->Draw(NUM_VERTEX, 0);
+}

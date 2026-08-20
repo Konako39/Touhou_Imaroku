@@ -14,6 +14,7 @@
 #include "explosion.h"
 #include "danmaku.h"
 #include "boss.h"
+#include "sfx.h"
 
 using namespace DirectX;
 
@@ -24,7 +25,7 @@ static bool g_FireEnabled{ true };
 
 static constexpr float kSize{ 72.0f };          // 显示宽高
 static constexpr float kSpeedHigh{ 550.0f };   // 高速：像素/秒
-static constexpr float kSpeedFocus{ 250.0f };   // 低速：约高速的 45%
+static constexpr float kSpeedFocus{ 230.0f };   // 低速
 static constexpr float kFireInterval{ 0.06f };  // 连射间隔（秒）→ 约 16.7 发/秒
 static constexpr float kHitboxRadius{ 4.0f };   // 判定点半径为4
 
@@ -55,7 +56,7 @@ static float g_BombTimer{ 0.0f };		//Boom时间计时器
 static float g_InvincibleTimer{ 0.0f };	//无敌时间计时器
 
 static constexpr float kDyingTime{ 0.8f };			//死亡演出时长
-static constexpr float kDeathbombWindow{ 0.15f };	//决死窗口
+static constexpr float kDeathbombWindow{ 0.3f };	//决死允许时长
 static constexpr float kRespawnInvincible{ 3.0f };	//复活后无敌时长
 static constexpr float kBombDuration{ 2.0f };       // Bomb 清弹持续
 static constexpr float kBombInvincible{ 3.0f };     // Bomb 附带无敌（必须 ≥ Duration）
@@ -96,6 +97,7 @@ void GamePlayer_SetFireEnabled(bool enabled) {
 //开火，P等级和是否集中决定弹型
 static void Fire()
 {
+	Sfx_Play(kSfxShot, 0.25f);
 	const XMFLOAT2 c = GamePlayer_GetCenter();     // 机体中心
 	const float x = c.x;                           // 水平中心
 	const float y = g_PlayerPosition.y;            // 头顶（左上角的 Y 就是顶边）
@@ -150,6 +152,7 @@ static bool TryBomb() {
 	if (g_BombTimer > 0.0f) return false;//上一个b还在持续
 
 	--g_Bombs;
+	Sfx_Play(kSfxBomb);
 	g_BombTimer = kBombDuration;
 	g_InvincibleTimer = kBombDuration;
 
@@ -342,6 +345,7 @@ void GamePlayer_Draw()
 }
 
 void GamePlayer_Kill() {
+	Sfx_Play(kSfxPlayerDie);
 	if (g_State != kStateAlive) return; //已经在死了/在复活中
 	if (g_InvincibleTimer > 0.0f) return;
 

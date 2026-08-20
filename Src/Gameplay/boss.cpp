@@ -15,6 +15,7 @@
 #include <DirectXMath.h>
 #include <cmath>
 #include <cstdlib>
+#include "sfx.h"
 
 using namespace DirectX;
 
@@ -83,6 +84,9 @@ static void EnterState(BossState s)
 
 static void StartPhase(int phase)
 {
+	//换阶段出符卡宣言的音乐
+	Sfx_Play(kSfxSpell);
+
 	g_Phase = phase;
 	g_Hp = g_Def->phases[phase].hp;
 	g_PhaseTime = 0.0f;
@@ -343,7 +347,8 @@ void Boss_ApplyDamage(int damage)
 	if (!Boss_InBattle()) return;
 	g_Hp -= damage;
 	if (g_Hp <= 0) {
-		g_Hp = 0;              // 卡在0 不然血条比例会是负数 上面画血条就出毛病了
+		g_Hp = 0; // 卡在0 不然血条比例会是负数 上面画血条就出毛病了
+		Sfx_Play(kSfxEnemyDie);
 		FinishPhase(true);
 	}
 }

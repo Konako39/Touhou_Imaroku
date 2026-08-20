@@ -1,7 +1,5 @@
 //=============================================================================
-// application.cpp —— 把各个模块按顺序接起来
-//
-// 谁调用：main.cpp 的 WinMain
+// application.cpp 把各个模块按顺序接起来
 //=============================================================================
 #include "application.h"
 #include "direct3d.h"
@@ -13,6 +11,8 @@
 #include "input_mouse.h"
 #include "scene.h"
 #include "font.h"
+#include "sound.h"
+#include "sfx.h"
 
 //-----------------------------------------------------------------------------
 // 启动时只做一次：按依赖顺序初始化
@@ -44,10 +44,18 @@ bool Application_Initialize(HWND hWnd)
 		return false;
 	}
 	// 文字渲染
-	if (!Font_Initialize())
-	{		return false;
+	if (!Font_Initialize()){
+		return false;
 	}
 
+	if (!Sound_Initialize()) {
+		return false;
+	}
+
+	//某个音效加载失败的话也启动
+	//毕竟到这里了的话XAudio2 也成功了
+	Sfx_LoadAll();
+	
 
 	// 场景管理：默认进标题画面 Title_Initialize
 	Scene_Initialize();
@@ -69,6 +77,7 @@ void Application_Finalize()
 	Texture_Finalize();
 	Shader_Finalize();
 	Direct3D_Finalize();
+	Sound_Finalize();
 }
 
 //-----------------------------------------------------------------------------

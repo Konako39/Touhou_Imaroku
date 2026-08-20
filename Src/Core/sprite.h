@@ -60,4 +60,13 @@ void Sprite_Draw(
 
 inline void Sprite_DrawCentered(int id, float cx, float cy, float w, float h);
 
+// 以(center_x, center_y)为中心、旋转 angle_rad(顺时针)画整张图
+void Sprite_DrawRotated(
+	int texture_id,
+	float center_x, float center_y,
+	float width, float height,
+	float angle_rad,
+	const DirectX::XMFLOAT4& color
+);
+
 #endif //SPRITE_H

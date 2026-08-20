@@ -28,6 +28,8 @@
 #include "font.h"
 #include "../Hud/hud.h"
 #include "stagedata.h"
+#include "sound.h"
+#include "sfx.h"
 
 // 本局累计时间（秒），从进入游戏场景开始算
 static float g_AccumulatedTime{};
@@ -38,6 +40,9 @@ static GamePhase g_GamePhase{ kPhaseOpening };
 static int g_CurrentStage{ 1 };            // 当前第几关（跨 Initialize 保留）
 static bool g_PendingNewRun{ true };       // 标题按开始时置真
 static long long g_StageBonus{ 0 };        // 本关结算奖励
+
+static bool g_Paused{ false };
+static int g_PauseCursor{ 0 };   // 0=继续 1=回标题
 
 
 static float g_ClearTimer{ 0.0f };
@@ -53,6 +58,7 @@ static void SetupStage(int n)
 {
 	g_CurrentStage = n;
 	const StageInfo* info = StageData_Get(n);
+	
 
 	// ---- 清战场（清理上一关的残留，斩杀幽影妖）----
 	Danmaku_ClearAll();
@@ -63,6 +69,9 @@ static void SetupStage(int n)
 	Background_Finalize();
 	Background_Initialize(info->bg_far, info->bg_near);
 	Background_SetScrollSpeed(info->scroll_far, info->scroll_near);
+
+	// ---- BGM ----
+	Sound_PlayBGM(info->bgm);//这里正好换关卡后自动切换bgm
 
 	// ---- 时刻表回零 ----
 	Stage_Start(n);
@@ -170,6 +179,7 @@ static void CheckGraze()
 
 	const int n = Danmaku_CheckGraze(gz);//传入函数里进行判断
 	if (n > 0) {
+		Sfx_Play(kSfxGraze, 0.5f);
 		Score_AddGraze(n);
 		Score_Add(500LL * n);                      // 每擦一发 +500
 		//LL 后缀 = long long 防止 500*n溢出成 int
@@ -180,6 +190,7 @@ static void CheckGraze()
 
 void Game_Initialize()
 {
+	g_Paused = false;
 	g_GamePhase = kPhaseOpening;
 	g_ClearTimer = 0.0f;
 	g_TexWhiteId = Texture_Load(L"Assets/Images/white.png");
@@ -234,6 +245,29 @@ void Game_Finalize()
 void Game_Update(float delta_time)
 {
 	g_AccumulatedTime += delta_time;
+
+	if (InputKeyboard_IsTrigger(KK_ENTER)) {
+		g_Paused = !g_Paused;
+		g_PauseCursor = 0;
+	}
+	if (g_Paused) {
+		// 上下移动光标（只有两项，1 - x 就是另一个）
+		// 1 - 0 = 1，1 - 1 = 0
+		if (InputKeyboard_IsTrigger(KK_UP) || InputKeyboard_IsTrigger(KK_DOWN)) {
+			g_PauseCursor = 1 - g_PauseCursor;
+			Sfx_Play(kSfxOk, 0.4f);
+		}
+		if (InputKeyboard_IsTrigger(KK_Z)) {
+			if (g_PauseCursor == 0) {
+				g_Paused = false; // 继续游戏
+			}
+			else {
+				Scene_SetNextScene(kTitle);
+				// 放弃本局，回标题
+			}
+		}
+		return;  //下面全部不更新
+	}
 
 	// ---- 永远在跑的层 ----
 	GamePlayer_Update(delta_time);
@@ -320,10 +354,6 @@ void Game_Update(float delta_time)
 		g_GamePhase = kPhaseGameOver;// 进 GameOver 阶段
 	}
 
-	// Enter → 切到暂停场景
-	if (InputKeyboard_IsTrigger(KK_ENTER)) {
-		Scene_SetNextScene(kPause);
-	}
 }
 
 void Game_Draw()
@@ -388,6 +418,25 @@ void Game_Draw()
 
 	//HUD
 	Hud_Draw();
+
+	//暂停菜单
+	if (g_Paused) {
+		// 压暗全场
+		Sprite_Draw(g_TexWhiteId, PLAYFIELD_LEFT, PLAYFIELD_TOP,
+			PLAYFIELD_WIDTH, PLAYFIELD_HEIGHT,
+			DirectX::XMFLOAT4{ 0.0f, 0.0f, 0.0f, 0.55f });
+
+		Font_Draw(L"Pause", PLAYFIELD_CENTER_X - 60.0f, PLAYFIELD_CENTER_Y - 90.0f,
+			44.0f, DirectX::XMFLOAT4{ 1, 1, 1, 1 });
+
+		// 选中的亮，没选的暗
+		const DirectX::XMFLOAT4 on{ 1.0f, 0.9f, 0.4f, 1.0f };
+		const DirectX::XMFLOAT4 off{ 0.6f, 0.6f, 0.7f, 1.0f };
+		Font_Draw(L"つづける", PLAYFIELD_CENTER_X - 70.0f, PLAYFIELD_CENTER_Y - 10.0f,
+			30.0f, g_PauseCursor == 0 ? on : off);
+		Font_Draw(L"タイトルへ", PLAYFIELD_CENTER_X - 70.0f, PLAYFIELD_CENTER_Y + 36.0f,
+			30.0f, g_PauseCursor == 1 ? on : off);
+	}
 }
 
 float Game_GetAccumulatedTime()

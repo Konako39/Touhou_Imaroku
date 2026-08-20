@@ -1,6 +1,6 @@
-//=============================================================================
-// hud.cpp —— 仪表盘：对齐、对齐、还是对齐
-//=============================================================================
+//============================================
+// 仪表盘 HUD
+//============================================
 #include "hud.h"
 #include "playfield.h"
 #include "player.h"
@@ -10,10 +10,14 @@
 #include "textureManager.h"
 #include <DirectXMath.h>
 #include <algorithm>
+#include <cstdio>
 
 using namespace DirectX;
 
 static int g_TexWhite{ TEXTURE_INVALID_ID };
+
+static const char* kSaveFile = "save.dat";
+//存档
 
 // ---- 面板布局常量：改数字 = 改排版 ----
 static constexpr float kPanelX = 980.0f;    // 所有行统一左边距
@@ -131,5 +135,27 @@ void Hud_Draw()
 			XMFLOAT4{ 0.8f, 0.8f, 1.0f, a });
 		Font_Draw(g_TitleName, cx - nameW * 0.5f, PLAYFIELD_CENTER_Y - 26.0f, 46.0f,
 			XMFLOAT4{ 1.0f, 1.0f, 1.0f, a });
+	}
+}
+
+
+static void LoadHiScore()
+{
+	FILE* fp = nullptr;
+	if (fopen_s(&fp, kSaveFile, "r") == 0 && fp) {   // "r" = 文本读
+		long long v = 0;
+		if (fscanf_s(fp, "%lld", &v) == 1 && v > 0) g_HiScore = v;
+		// 读到 1 个数   且是正数，才采用 属于很不可靠的存档机制 但够用了
+		fclose(fp);
+	}
+	// 文件不存在，就当作第一次玩 → fopen 失败
+}
+
+static void SaveHiScore()
+{
+	FILE* fp = nullptr;
+	if (fopen_s(&fp, kSaveFile, "w") == 0 && fp) {   // "w" = 文本写 覆盖
+		fprintf(fp, "%lld\n", g_HiScore);
+		fclose(fp);
 	}
 }

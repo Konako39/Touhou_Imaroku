@@ -10,6 +10,7 @@
 #include "direct3d.h"
 #include "input_keyboard.h"
 #include <DirectXMath.h>
+#include "sound.h"
 
 static int g_TexWhite{ TEXTURE_INVALID_ID };
 static float g_Timer{ 0.0f };
@@ -18,6 +19,7 @@ void Result_Initialize()
 {
 	g_TexWhite = Texture_Load(L"Assets/Images/white.png");
 	g_Timer = 0.0f;
+	Sound_StopBGM();   // 结束不放bgm
 }
 
 void Result_Finalize()

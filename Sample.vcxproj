@@ -82,11 +82,13 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Src\Core\font.cpp" />
+    <ClCompile Include="Src\Core\sound.cpp" />
     <ClCompile Include="Src\Gameplay\boss.cpp" />
     <ClCompile Include="Src\Gameplay\danmaku.cpp" />
     <ClCompile Include="Src\Gameplay\dialogue.cpp" />
     <ClCompile Include="Src\Gameplay\item.cpp" />
     <ClCompile Include="Src\Gameplay\score.cpp" />
+    <ClCompile Include="Src\Gameplay\sfx.cpp" />
     <ClCompile Include="Src\Hud\hud.cpp" />
     <ClCompile Include="Src\Main\main.cpp" />
     <ClCompile Include="Src\Main\application.cpp" />
@@ -118,11 +120,13 @@
   <ItemGroup>
     <ClInclude Include="playfield.h" />
     <ClInclude Include="Src\Core\font.h" />
+    <ClInclude Include="Src\Core\sound.h" />
     <ClInclude Include="Src\Gameplay\boss.h" />
     <ClInclude Include="Src\Gameplay\danmaku.h" />
     <ClInclude Include="Src\Gameplay\dialogue.h" />
     <ClInclude Include="Src\Gameplay\item.h" />
     <ClInclude Include="Src\Gameplay\score.h" />
+    <ClInclude Include="Src\Gameplay\sfx.h" />
     <ClInclude Include="Src\Hud\hud.h" />
     <ClInclude Include="Src\Main\application.h" />
     <ClInclude Include="Src\Core\direct3d.h" />

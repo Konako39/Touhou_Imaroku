@@ -1,5 +1,5 @@
 //=============================================================================
-// bullet.cpp —— 玩家子弹池（角度 + 速度驱动）
+// bullet.cpp 玩家子弹池（角度 + 速度驱动）
 //=============================================================================
 #include "bullet.h"
 #include "playfield.h"
@@ -8,6 +8,7 @@
 #include "textureManager.h"
 #include <DirectXMath.h>   // XMFLOAT4（染色用）
 #include <cmath>           // cosf / sinf
+
 
 //-----------------------------------------------------------------------------
 // 池里一发子弹的全部数据
@@ -32,7 +33,7 @@ static int    g_Count{};                     // 前 g_Count 个有效
 void GamePlayerBullet_Initialize()
 {
 	g_TextureId = Texture_Load(L"Assets/Images/bullet.png");
-	g_Count = 0;                             // 重开一局时把池清空
+	g_Count = 0; // 重开一局时把池清空
 }
 
 void GamePlayerBullet_Finalize()
@@ -43,7 +44,7 @@ void GamePlayerBullet_Finalize()
 }
 
 //-----------------------------------------------------------------------------
-// 创建：角度 → 速度向量的换算【只在这里发生一次】
+// 创建：角度 → 速度向量的换算 只在这里发生一次
 //-----------------------------------------------------------------------------
 void GamePlayerBullet_Create(float x, float y, float angle, float speed, int damage)
 {
@@ -88,13 +89,14 @@ void GamePlayerBullet_Update(float delta_time)
 
 void GamePlayerBullet_Draw()
 {
+	/////////////atan2f(vy, vx) 从速度向量反算出飞行角///////////////
+
 	for (int i = 0; i < g_Count; ++i) {
-		// 坐标是 中心 ，而 Sprite_Draw 要 左上角 —— 所以往回退半个宽高
-		// 半透明 0.7，自机弹不能太抢眼
-		Sprite_Draw(g_TextureId,
-			g_Bullets[i].x - kBulletW * 0.5f,
-			g_Bullets[i].y - kBulletH * 0.5f,
-			kBulletW, kBulletH,
+		// 贴图默认朝上 飞行角减去它，就是贴图需要转多少
+		const float rot = atan2f(g_Bullets[i].vy, g_Bullets[i].vx) + 3.14159265f * 0.5f;
+		//                ↑用速度向量反算飞行角
+		Sprite_DrawRotated(g_TextureId,
+			g_Bullets[i].x, g_Bullets[i].y, kBulletW, kBulletH, rot,
 			DirectX::XMFLOAT4{ 1.0f, 1.0f, 1.0f, 0.7f });
 	}
 }
