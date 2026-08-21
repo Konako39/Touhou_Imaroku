@@ -45,6 +45,7 @@ static long long g_StageBonus{ 0 };        // 本关结算奖励
 
 static bool g_Paused{ false };
 static int g_PauseCursor{ 0 };   // 0=继续 1=回标题
+static float g_PauseAnimTime{ 0.0f };// 动画效果的计时器
 
 
 static float g_ClearTimer{ 0.0f };
@@ -200,6 +201,7 @@ void Game_Initialize()
 	g_Paused = false;
 	g_GamePhase = kPhaseOpening;
 	g_ClearTimer = 0.0f;
+	g_PauseAnimTime = 0.0f;
 	g_TexWhiteId = Texture_Load(L"Assets/Images/white.png");
 	//Background_Initialize(L"Assets/Images/bg_stage1.png", L"Assets/Images/bg_cloud.png");
 	// 玩家出生在屏幕中间偏一点
@@ -269,8 +271,11 @@ void Game_Update(float delta_time)
 	if (InputKeyboard_IsTrigger(KK_ENTER)) {
 		g_Paused = !g_Paused;
 		g_PauseCursor = 0;
+		g_PauseAnimTime = 0.0f;
 	}
 	if (g_Paused) {
+		g_PauseAnimTime += delta_time;
+
 		// 上下移动光标（只有两项，1 - x 就是另一个）
 		// 1 - 0 = 1，1 - 1 = 0
 		if (InputKeyboard_IsTrigger(KK_UP) || InputKeyboard_IsTrigger(KK_DOWN)) {
@@ -424,7 +429,7 @@ void Game_Draw()
 
 	//-------------------画框-------------------
 	//挡住飞出屏幕外的东西，毕竟不能碰到边缘马上删除
-	const DirectX::XMFLOAT4 frame{0.10f,0.10f,0.16f,1.0f};
+	const DirectX::XMFLOAT4 frame{ 0.10f,0.10f,0.16f,1.0f };
 
 	Sprite_Draw(g_TexWhiteId, 0.0f, 0.0f,
 		SCREEN_WIDTH, PLAYFIELD_TOP, frame);                    // 上条：整宽 × 36 高
@@ -445,21 +450,55 @@ void Game_Draw()
 
 	//暂停菜单
 	if (g_Paused) {
-		// 压暗全场
-		Sprite_Draw(g_TexWhiteId, PLAYFIELD_LEFT, PLAYFIELD_TOP,
-			PLAYFIELD_WIDTH, PLAYFIELD_HEIGHT,
-			DirectX::XMFLOAT4{ 0.0f, 0.0f, 0.0f, 0.55f });
+		using DirectX::XMFLOAT4;
 
-		Font_Draw(L"Pause", PLAYFIELD_CENTER_X - 60.0f, PLAYFIELD_CENTER_Y - 90.0f,
-			44.0f, DirectX::XMFLOAT4{ 1, 1, 1, 1 });
+		Sprite_Draw(g_TexWhiteId, 0.0f, 0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, XMFLOAT4{ 0.02f, 0.02f, 0.06f, 0.68f });
+		//压暗窗口
 
-		// 选中的亮，没选的暗
-		const DirectX::XMFLOAT4 on{ 1.0f, 0.9f, 0.4f, 1.0f };
-		const DirectX::XMFLOAT4 off{ 0.6f, 0.6f, 0.7f, 1.0f };
-		Font_Draw(L"つづける", PLAYFIELD_CENTER_X - 70.0f, PLAYFIELD_CENTER_Y - 10.0f,
-			30.0f, g_PauseCursor == 0 ? on : off);
-		Font_Draw(L"タイトルへ", PLAYFIELD_CENTER_X - 70.0f, PLAYFIELD_CENTER_Y + 36.0f,
-			30.0f, g_PauseCursor == 1 ? on : off);
+		const float panel_x = PLAYFIELD_CENTER_X - 210.0f;
+		const float panel_y = PLAYFIELD_CENTER_Y - 160.0f;
+		//定位到弹幕区中心
+
+		Sprite_Draw(g_TexWhiteId, panel_x, panel_y, 420.0f, 320.0f, XMFLOAT4{ 0.08f, 0.06f, 0.16f, 0.92f });
+		//绘制panel
+
+		const float title_float = sinf(g_PauseAnimTime * 2.2f) * 4.0f;
+		Font_Draw(
+			L"PAUSE",
+			PLAYFIELD_CENTER_X - 82.0f,
+			panel_y + 38.0f + title_float,
+			48.0f,
+			XMFLOAT4{ 1.0f, 0.96f, 1.0f, 1.0f });
+		//浮动
+
+		const wchar_t* labels[2]{ L"つづける", L"タイトルへ" };
+		for (int i = 0; i < 2; ++i) {
+			const bool selected = g_PauseCursor == i;
+			const float y = panel_y + 145.0f + i * 64.0f;
+			const float bob = selected
+				? sinf(g_PauseAnimTime * 5.0f) * 4.0f
+				: 0.0f;
+			//选中行左右浮动
+
+			if (selected) {
+				Sprite_Draw(
+					g_TexWhiteId, panel_x + 42.0f + bob, y - 7.0f,
+					336.0f, 50.0f, XMFLOAT4{ 0.35f, 0.22f, 0.52f, 0.88f });
+				//先画panel
+
+				Font_Draw(
+					L"▶", panel_x + 62.0f + bob, y, 28.0f,
+					XMFLOAT4{ 1.0f, 0.9f, 0.45f, 1.0f });
+				//箭头
+			}
+
+			Font_Draw(
+				labels[i],
+				panel_x + 120.0f + bob, y, 32.0f,
+				selected
+				? XMFLOAT4{ 1.0f, 0.95f, 0.62f, 1.0f }
+			: XMFLOAT4{ 0.65f, 0.67f, 0.78f, 1.0f });
+		}
 	}
 }
 
