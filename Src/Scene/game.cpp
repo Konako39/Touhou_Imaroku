@@ -32,6 +32,7 @@
 #include "sfx.h"
 #include "transition.h"
 #include "settings.h"
+#include "../Hud/music_banner.h"
 
 // 本局累计时间（秒），从进入游戏场景开始算
 static float g_AccumulatedTime{};
@@ -68,25 +69,39 @@ static void SetupStage(int n)
 	Danmaku_ClearAll();
 	Boss_ForceEnd();
 	Dialogue_ForceEnd();
+	Sound_StopBGM();
 
 	// ---- 换背景（Finalize后 再 Initialize）----
 	Background_Finalize();
 	Background_Initialize(info->bg_far, info->bg_near);
 	Background_SetScrollSpeed(info->scroll_far, info->scroll_near);
 
-	// ---- BGM ----
-	Sound_PlayBGM(info->bgm);//这里正好换关卡后自动切换bgm
-
-	// ---- 时刻表回零 ----
-	Stage_Start(n);
-
-	// ---- 演出 ----
-	Hud_ShowStageTitle(info->title_no, info->title_name);
+	// ---- 开场只负责对话；道中音乐、标题和时刻表稍后一起启动 ----
+	GamePlayer_SetFireEnabled(false);
 	if (info->opening) {
+		// 本关确实配置了开场对话
 		Dialogue_Start(info->opening);
-		GamePlayer_SetFireEnabled(false);
 	}
 	g_GamePhase = kPhaseOpening;
+
+}
+
+static void BeginRoad()
+{
+	const StageInfo* info = StageData_Get(g_CurrentStage);
+
+	// 三者从同一帧的时间零点开始。
+	Sound_PlayBGM(info->road_music.file); 
+	MusicBanner_Show(info->road_music.title,
+					 info->road_music.author);
+	Stage_Start(g_CurrentStage);
+	Hud_ShowStageTitle( info->title_no, info->title_name);
+	//音乐和时刻表和标题和banner一起出现，对齐
+
+	GamePlayer_SetFireEnabled(true);
+	// 现在才允许射击
+	g_GamePhase = kPhaseRoad;
+	// 下一帧正式推进道中 opening状态结束后立马调用
 }
 
 static void ApplyPendingStage()
@@ -207,6 +222,7 @@ void Game_Initialize()
 	// 玩家出生在屏幕中间偏一点
 
 	Hud_Initialize();
+	MusicBanner_Initialize();
 	GamePlayer_Initialize(PLAYFIELD_CENTER_X-36.0f,PLAYFIELD_BOTTOM-120.0f);
 	GamePlayerBullet_Initialize();
 	GameEnemy_Initialize();
@@ -244,6 +260,7 @@ void Game_Finalize()
 	Background_Finalize();
 	Boss_ForceEnd();
 	Dialogue_ForceEnd();   // 防止暂停/退出时立绘纹理泄漏
+	MusicBanner_Finalize();
 	Hud_Finalize();
 
 #ifdef _DEBUG
@@ -253,7 +270,6 @@ void Game_Finalize()
 
 void Game_Update(float delta_time)
 {
-	g_AccumulatedTime += delta_time;
 
 #ifdef _DEBUG                                     // 临时测试入口不进入 Release
 	if (InputKeyboard_IsTrigger(KK_F1)) {           // F1 切换敌弹轮廓
@@ -269,7 +285,14 @@ void Game_Update(float delta_time)
 #endif         
 
 	if (InputKeyboard_IsTrigger(KK_ENTER)) {
-		g_Paused = !g_Paused;
+		if (g_Paused) {
+			g_Paused = false;
+			Sound_ResumeBGM();
+		}
+		else {
+			g_Paused = true;
+			Sound_PauseBGM();
+		}
 		g_PauseCursor = 0;
 		g_PauseAnimTime = 0.0f;
 	}
@@ -285,6 +308,7 @@ void Game_Update(float delta_time)
 		if (InputKeyboard_IsTrigger(KK_Z)) {
 			if (g_PauseCursor == 0) {
 				g_Paused = false; // 继续游戏
+				Sound_ResumeBGM();
 			}
 			else {
 				Scene_SetNextScene(kTitle);
@@ -293,6 +317,9 @@ void Game_Update(float delta_time)
 		}
 		return;  //下面全部不更新
 	}
+
+	g_AccumulatedTime += delta_time;
+	//这段放到暂停分支之后 暂停时不更新游戏
 
 	// ---- 永远在跑的层 ----
 	GamePlayer_Update(delta_time);
@@ -309,8 +336,7 @@ void Game_Update(float delta_time)
 
 	case kPhaseOpening:
 		if (!Dialogue_IsActive()) {
-			GamePlayer_SetFireEnabled(true);
-			g_GamePhase = kPhaseRoad;
+			BeginRoad();
 		}
 		break;
 
@@ -318,6 +344,8 @@ void Game_Update(float delta_time)
 		Stage_Update(delta_time);
 		GameEnemy_Update(delta_time);
 		if (Stage_AllSpawned() && GameEnemy_ActiveCount() == 0) {
+			Danmaku_ClearAll();
+			GamePlayer_SetFireEnabled(false);
 			Boss_Start(StageData_Get(g_CurrentStage)->boss);
 			//按当前关取 BOSS生成
 			g_GamePhase = kPhaseBoss;
@@ -326,6 +354,13 @@ void Game_Update(float delta_time)
 
 	case kPhaseBoss:
 		Boss_Update(delta_time);
+
+		if (Boss_TakeBattleStarted()) {
+			const StageInfo* info = StageData_Get(g_CurrentStage);
+			Sound_PlayBGM(info->boss_music.file);
+			MusicBanner_Show( info->boss_music.title,info->boss_music.author); 
+		}//这一帧收到事件后，马上切曲+banner切换
+
 		if (Boss_IsFinished()) {
 			Boss_ForceEnd();
 			// 结算：关卡奖 + 擦弹奖
@@ -447,6 +482,9 @@ void Game_Draw()
 
 	//HUD
 	Hud_Draw();
+
+	//Music信息栏 压在hud上
+	MusicBanner_Draw();
 
 	//暂停菜单
 	if (g_Paused) {

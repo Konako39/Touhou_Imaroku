@@ -38,9 +38,11 @@ struct SeChannel
 static constexpr int kChannelMax = 24;   // 最多 24 个声音同时响
 static SeChannel g_Channels[kChannelMax];
 
-// ---- BGM ----
+// ---- BGM全局变量 ----
 static IXAudio2SourceVoice* g_pBgmVoice{ nullptr };
 static WavData g_Bgm;
+static bool g_BgmPaused{ false };
+//当前暂停还是播放
 
 //=====WAV解析=====
 static bool LoadWavFile(const wchar_t* path, WavData& out)
@@ -157,6 +159,7 @@ void Sound_PlayBGM(const wchar_t* wav_file, float volume)
 {
 	if (!g_pXAudio2) return;
 	Sound_StopBGM(); // 先停上一首
+	g_BgmPaused = false;
 	if (!LoadWavFile(wav_file, g_Bgm)) return; 
 	if (FAILED(g_pXAudio2->CreateSourceVoice(&g_pBgmVoice, &g_Bgm.format))) return;
 
@@ -179,7 +182,25 @@ void Sound_StopBGM()
 	}
 	g_Bgm.pcm.clear();       // 释放波形内存
 	g_Bgm.valid = false;
+	g_BgmPaused = false;
 }
+
+void Sound_PauseBGM()
+{
+	if (!g_pBgmVoice || g_BgmPaused) return;
+	// 没曲或已经暂停就不重复操作
+	g_pBgmVoice->Stop(0);
+	g_BgmPaused = true;// 记下现在允许恢复
+}
+
+void Sound_ResumeBGM()
+{
+	if (!g_pBgmVoice || !g_BgmPaused) return;
+	// 只有暂停中的才恢复
+	g_pBgmVoice->Start(0);
+	g_BgmPaused = false;
+}
+
 
 void Sound_SetMasterVolume(float volume)
 {

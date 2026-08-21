@@ -150,6 +150,9 @@
     <ClCompile Include="Src\Gameplay\settings.cpp">
       <Filter>Src\Gameplay</Filter>
     </ClCompile>
+    <ClCompile Include="Src\Hud\music_banner.cpp">
+      <Filter>Src\Hud</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Src\Main\application.h">
@@ -272,6 +275,9 @@
     <ClInclude Include="Src\Gameplay\settings.h">
       <Filter>Src\Gameplay</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Hud\music_banner.h">
+      <Filter>Src\Hud</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Assets\Shaders\shader_pixel_2d.hlsl">
@@ -300,5 +306,9 @@
     <None Include="docs\15-弹幕语法与关卡导演.md" />
     <None Include="docs\16-现代化流程与可访问性.md" />
     <None Include="docs\17-视觉基础修正.md" />
+    <None Include="docs\20-曲目信息与BOSS换曲.md" />
+    <None Include="docs\21-BOSS符卡立绘.md" />
+    <None Include="docs\22-角色飞行状态图.md" />
+    <None Include="docs\23-可选云端排行榜.md" />
   </ItemGroup>
 </Project>

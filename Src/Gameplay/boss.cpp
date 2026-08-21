@@ -46,6 +46,8 @@ static int g_Hp{ 0 };
 static float g_PhaseTime{ 0.0f };      // 本阶段已进行秒数
 static bool g_PhaseFailed{ false };    // 本阶段玩家死过/Bomb 过（符卡收取泡汤）
 static float g_BonusPopTimer{ 0.0f };  // "收取成功"飘字剩余时间
+static bool g_BattleStartedEvent{ false };
+//boss开战通知
 static long long g_BonusPopValue{ 0 };
 
 // BOSS 定位：舞台上方黄金位置
@@ -108,6 +110,11 @@ static void StartPhase(int phase)
 	g_PhaseFailed = false;      // 新阶段，收取重新开始，这里重置为false
 	ResetFireTimers();          // 节拍器清零
 	g_MoveTimer = 1.0f;         // 1 秒后开始游走
+
+	if (phase == 0) {
+		g_BattleStartedEvent = true;
+		// 只由第一阶段投递一次换曲通知 后续阶段不触发（暂时）
+	}
 }
 
 void Boss_Start(const BossDef* def)
@@ -115,6 +122,8 @@ void Boss_Start(const BossDef* def)
 	g_Def = def;
 	g_TexId = Texture_Load(def->texture_file);
 	g_TexWhite = Texture_Load(L"Assets/Images/white.png");
+	g_BattleStartedEvent = false;
+	//初始是false
 
 	// 从弹幕区上方【正外侧】出发
 	g_X = PLAYFIELD_CENTER_X;
@@ -128,6 +137,13 @@ void Boss_Start(const BossDef* def)
 bool Boss_IsActive() { return g_State != kBossIdle && g_State != kBossDone; }
 bool Boss_IsFinished() { return g_State == kBossDone; }
 bool Boss_InBattle() { return g_State == kBossFight; }
+bool Boss_TakeBattleStarted()
+{
+	if (!g_BattleStartedEvent) return false; 
+	g_BattleStartedEvent = false; //通知了后立刻改为false
+	return true;//这一帧将其切曲事件传递
+}
+
 
 void Boss_ForceEnd()
 {
@@ -136,6 +152,8 @@ void Boss_ForceEnd()
 	g_TexId = g_TexWhite = TEXTURE_INVALID_ID;
 	g_State = kBossIdle;
 	g_Def = nullptr;
+	g_BattleStartedEvent = false;
+	// 强制结束时丢弃尚未消费的旧事件
 }
 
 void Boss_NotifyPlayerFail()
@@ -175,7 +193,7 @@ static void FinishPhase(bool by_damage)
 {
 	const BossPhase& ph = g_Def->phases[g_Phase];
 
-	Danmaku_ClearAll();                              // 清屏
+	Danmaku_ClearAll();  // 清屏
 	GameItem_CreateScatter(kItemPowerSmall, g_X, g_Y, 4);
 	GameItem_CreateScatter(kItemPoint, g_X, g_Y, 4);
 	//掉点宝
@@ -220,6 +238,7 @@ void Boss_Update(float dt)
 				EnterState(kBossPreTalk);
 			}
 			else {
+				GamePlayer_SetFireEnabled(true);
 				StartPhase(0);
 				EnterState(kBossFight);
 			}

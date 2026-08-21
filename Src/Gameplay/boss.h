@@ -42,4 +42,5 @@ CollisionCircle Boss_GetCollision();
 void Boss_ApplyDamage(int damage);
 void Boss_NotifyPlayerFail();		//玩家是否死亡或者放b，通知，收卡判定用
 void Boss_ForceEnd();				//场景退出
+bool Boss_TakeBattleStarted();
 

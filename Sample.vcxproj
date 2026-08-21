@@ -92,6 +92,7 @@
     <ClCompile Include="Src\Gameplay\settings.cpp" />
     <ClCompile Include="Src\Gameplay\sfx.cpp" />
     <ClCompile Include="Src\Hud\hud.cpp" />
+    <ClCompile Include="Src\Hud\music_banner.cpp" />
     <ClCompile Include="Src\Main\main.cpp" />
     <ClCompile Include="Src\Main\application.cpp" />
     <ClCompile Include="Src\Core\direct3d.cpp" />
@@ -134,6 +135,7 @@
     <ClInclude Include="Src\Gameplay\settings.h" />
     <ClInclude Include="Src\Gameplay\sfx.h" />
     <ClInclude Include="Src\Hud\hud.h" />
+    <ClInclude Include="Src\Hud\music_banner.h" />
     <ClInclude Include="Src\Main\application.h" />
     <ClInclude Include="Src\Core\direct3d.h" />
     <ClInclude Include="Src\Core\shader.h" />
@@ -193,6 +195,10 @@
     <None Include="docs\15-弹幕语法与关卡导演.md" />
     <None Include="docs\16-现代化流程与可访问性.md" />
     <None Include="docs\17-视觉基础修正.md" />
+    <None Include="docs\20-曲目信息与BOSS换曲.md" />
+    <None Include="docs\21-BOSS符卡立绘.md" />
+    <None Include="docs\22-角色飞行状态图.md" />
+    <None Include="docs\23-可选云端排行榜.md" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>
