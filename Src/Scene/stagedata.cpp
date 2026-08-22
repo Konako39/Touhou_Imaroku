@@ -172,7 +172,9 @@ static const DialogueScript kStage1PostScript{
 };
 
 static const BossDef kStage1Boss{
-	L"夜雀", L"Assets/Images/Character/1DBOSS_EMO/emo_jiti.png", 128.0f,
+	L"夜雀", L"Assets/Images/Character/1DBOSS_EMO/emo_jiti.png", 
+	L"Assets/Images/Character/1DBOSS_EMO/emo_Normal.png",
+	128.0f,
 	kStage1BossPhases, 3,
 	&kStage1PreScript, &kStage1PostScript,
 };
@@ -231,7 +233,9 @@ static const DialogueLine kStage2Post[]{
 static const DialogueScript kStage2PreScript{ kReimuFiles, 2, kBoss2Files, 2, kStage2Pre,  2 };
 static const DialogueScript kStage2PostScript{ kReimuFiles, 2, kBoss2Files, 2, kStage2Post, 1 };
 static const BossDef kStage2Boss{
-	L"夜雀", L"Assets/Images/Character/1DBOSS_EMO/emo_jiti.png", 128.0f,
+	L"夜雀", L"Assets/Images/Character/1DBOSS_EMO/emo_jiti.png", 
+	L"Assets/Images/Character/1DBOSS_EMO/emo_Normal.png",
+	128.0f,
 	kStage2BossPhases, 3, &kStage2PreScript, &kStage2PostScript,
 };
 
@@ -275,7 +279,9 @@ static const DialogueLine kStage3Post[]{
 static const DialogueScript kStage3PreScript{ kReimuFiles, 2, kBoss3Files, 2, kStage3Pre,  3 };
 static const DialogueScript kStage3PostScript{ kReimuFiles, 2, kBoss3Files, 2, kStage3Post, 2 };
 static const BossDef kStage3Boss{
-	L"夜雀", L"Assets/Images/Character/1DBOSS_EMO/emo_jiti.png", 128.0f,
+	L"夜雀", L"Assets/Images/Character/1DBOSS_EMO/emo_jiti.png", 
+	L"Assets/Images/Character/1DBOSS_EMO/emo_Normal.png",
+	128.0f,
 	kStage3BossPhases, 3, &kStage3PreScript, &kStage3PostScript,
 };
 

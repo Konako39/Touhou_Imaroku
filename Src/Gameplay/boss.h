@@ -24,6 +24,7 @@ struct BossPhase
 struct BossDef {
 	const wchar_t* name;	//显示名字 显示在血条旁边
 	const wchar_t* texture_file;
+	const wchar_t* cutin_file;//宣言符卡时候的立绘
 	float size;
 	const BossPhase* phases;
 	int phase_count;
@@ -37,6 +38,8 @@ bool Boss_IsFinished();				//BOSS战结束
 bool Boss_InBattle();				//正在战斗阶段
 void Boss_Update(float delta_time);
 void Boss_Draw();
+void Boss_DrawOverlay();
+//符卡立绘覆盖
 
 CollisionCircle Boss_GetCollision();
 void Boss_ApplyDamage(int damage);

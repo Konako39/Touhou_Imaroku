@@ -239,7 +239,7 @@ void Stage_Start(int stage_number) {
 	g_NextEvent = 0;
 
 #ifdef _DEBUG
-	g_Time = 0.0f;    // 调试时间
+	g_Time = 150.0f;    // 调试时间
 #endif
 }
 

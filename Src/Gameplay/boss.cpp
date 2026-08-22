@@ -15,6 +15,8 @@
 #include <cmath>
 #include <cstdlib>
 #include "sfx.h"
+#include "direct3d.h"
+#include <algorithm>
 
 using namespace DirectX;
 
@@ -40,6 +42,15 @@ static float g_TargetX{}, g_TargetY{};//移动目标点
 static float g_MoveTimer{ 0.0f };	//距下次游走时间计数
 static int g_TexId{ TEXTURE_INVALID_ID };
 static int g_TexWhite{ TEXTURE_INVALID_ID };
+static int g_CutinTex{ TEXTURE_INVALID_ID };
+
+static constexpr float kCutinInSeconds{ 0.35f }; //进入需要秒数
+static constexpr float kCutinHoldSeconds{ 0.75f }; //进入后保持多少秒
+static constexpr float kCutinOutSeconds{ 0.45f }; //退出需要秒数
+//总时长
+static constexpr float kCutinTotal{kCutinInSeconds+kCutinHoldSeconds+kCutinOutSeconds };
+static float g_CutinTime{ kCutinTotal };
+// 等于总时长表示当前不播放
 
 static int g_Phase{ 0 };               // 当前阶段号
 static int g_Hp{ 0 };
@@ -71,6 +82,13 @@ bool BossFireEvery(int slot, float interval, float dt)
 	return false;
 }
 
+static bool Cutin_IsActive()
+{
+	return g_CutinTex != TEXTURE_INVALID_ID
+		&& g_CutinTime < kCutinTotal; // 有立绘且时间尚未走到结尾
+}
+
+//4阶段完了重启
 static void ResetFireTimers()
 {
 	for (int i = 0; i < 4; ++i) g_FireAcc[i] = 0.0f;
@@ -101,12 +119,21 @@ static float GetBossDrawWidth()
 
 static void StartPhase(int phase)
 {
-	//换阶段出符卡宣言的音乐
-	Sfx_Play(kSfxSpell);
 
 	g_Phase = phase;
 	g_Hp = g_Def->phases[phase].hp;
 	g_PhaseTime = 0.0f;
+
+	const BossPhase& next_phase = g_Def->phases[phase];
+	if (next_phase.spell_name && g_CutinTex != TEXTURE_INVALID_ID) {
+		Sfx_Play(kSfxSpell);
+		g_CutinTime = 0.0f;
+	}
+	else {
+		g_CutinTime= kCutinTotal;
+		//非符卡保持演出关闭
+	}
+
 	g_PhaseFailed = false;      // 新阶段，收取重新开始，这里重置为false
 	ResetFireTimers();          // 节拍器清零
 	g_MoveTimer = 1.0f;         // 1 秒后开始游走
@@ -122,6 +149,9 @@ void Boss_Start(const BossDef* def)
 	g_Def = def;
 	g_TexId = Texture_Load(def->texture_file);
 	g_TexWhite = Texture_Load(L"Assets/Images/white.png");
+	g_CutinTex = def->cutin_file ? Texture_Load(def->cutin_file) : TEXTURE_INVALID_ID; 
+	g_CutinTime = kCutinTotal;// Start 时总时长
+
 	g_BattleStartedEvent = false;
 	//初始是false
 
@@ -149,7 +179,11 @@ void Boss_ForceEnd()
 {
 	Texture_Release(g_TexId);
 	Texture_Release(g_TexWhite);
-	g_TexId = g_TexWhite = TEXTURE_INVALID_ID;
+	Texture_Release(g_CutinTex);
+	g_TexId = TEXTURE_INVALID_ID;
+	g_TexWhite = TEXTURE_INVALID_ID;
+	g_CutinTex = TEXTURE_INVALID_ID;
+	g_CutinTime = kCutinTotal;//强制结束演出
 	g_State = kBossIdle;
 	g_Def = nullptr;
 	g_BattleStartedEvent = false;
@@ -225,6 +259,10 @@ void Boss_Update(float dt)
 	if (g_BonusPopTimer > 0.0f) g_BonusPopTimer -= dt;
 	//那个收取成功的字的剩余时间计算
 
+	if (Cutin_IsActive()) {
+		g_CutinTime = std::min(g_CutinTime + dt,kCutinTotal);
+	}//如果活动，计算立绘计时器
+
 	switch (g_State) {
 
 	case kBossEnter:
@@ -254,7 +292,11 @@ void Boss_Update(float dt)
 		break;
 
 	case kBossFight:
-	{               //这个 case 里有变量声明 大括号
+	{    //这个 case 
+
+		if (Cutin_IsActive()) break;
+		//如果在立绘演出的时候，不推演之后的逻辑
+
 		g_PhaseTime += dt;
 		UpdateWander(dt);
 
@@ -373,6 +415,75 @@ void Boss_Draw()
 			XMFLOAT4{ 1.0f, 1.0f, 1.0f, a });
 	}
 }
+
+void Boss_DrawOverlay()
+{
+	if (!Cutin_IsActive()) return; 
+	if (!g_Def) return;
+	const BossPhase& phase = g_Def->phases[g_Phase]; 
+	if (!phase.spell_name) return;
+
+	float alpha = 1.0f; // 本帧立绘和遮罩透明度
+	float x = 0.0f;// 本帧立绘左上角 X
+
+	const DirectX::XMUINT2 tex_size = Texture_GetSize(g_CutinTex);
+	if (tex_size.y == 0) return;
+
+	const float draw_h = 820.0f;
+	const float draw_w = draw_h
+		* static_cast<float>(tex_size.x)
+		/ static_cast<float>(tex_size.y);
+	const float hold_x = SCREEN_WIDTH - draw_w - 110.0f;
+	// 完全进入后的停留 X
+	const float outside_x = SCREEN_WIDTH + 40.0f;   
+	// 完全位于屏幕右侧外
+	const float y = SCREEN_HEIGHT - draw_h + 40.0f; 
+	// 让人物底部靠近屏幕底边
+
+
+	//开始进入的时候
+	if (g_CutinTime < kCutinInSeconds) {
+		float t = g_CutinTime / kCutinInSeconds;
+		t = std::clamp(t, 0.0f, 1.0f);
+		const float eased = 1.0f - (1.0f - t) * (1.0f - t) * (1.0f - t);
+		// 开始快、末尾慢
+		alpha = t; // 进入同时从透明变不透明                               
+		x = outside_x + (hold_x - outside_x) * eased;
+		// 移到停留位置
+	}
+	//完全进入的时候 停留
+	else if (g_CutinTime < kCutinInSeconds + kCutinHoldSeconds) {
+		alpha = 1.0f;
+		x = hold_x;
+	}
+	//渐变退出的时候
+	else {
+		float t = (g_CutinTime - kCutinInSeconds - kCutinHoldSeconds) / kCutinOutSeconds;
+		t = std::clamp(t, 0.0f, 1.0f);
+		alpha = 1.0f - t;
+		x = hold_x + (outside_x - hold_x) * (t * t * t); 
+		//  加速飞向右侧外
+	}
+
+	// 压暗战场，让立绘和符卡名清楚
+	Sprite_Draw( 
+		g_TexWhite,0.0f, 0.0f,
+		SCREEN_WIDTH, SCREEN_HEIGHT,
+		DirectX::XMFLOAT4{ 0.02f, 0.015f, 0.05f, 0.26f * alpha });
+
+	// 符卡立绘，保留原始宽高比，不把人形立绘压成正方形
+	Sprite_Draw(
+		g_CutinTex,x, y,
+		draw_w, draw_h,
+		DirectX::XMFLOAT4{ 1.0f, 1.0f, 1.0f, alpha });
+
+	// 符卡名字
+	Font_Draw(
+		phase.spell_name,PLAYFIELD_LEFT + 80.0f,PLAYFIELD_CENTER_Y - 40.0f,
+		40.0f,
+		DirectX::XMFLOAT4{ 1.0f, 0.88f, 0.45f, alpha });
+}
+
 
 CollisionCircle Boss_GetCollision()
 {

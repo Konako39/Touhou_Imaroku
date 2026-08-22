@@ -486,6 +486,9 @@ void Game_Draw()
 	//Music信息栏 压在hud上
 	MusicBanner_Draw();
 
+	//boss立绘
+	Boss_DrawOverlay();
+
 	//暂停菜单
 	if (g_Paused) {
 		using DirectX::XMFLOAT4;
