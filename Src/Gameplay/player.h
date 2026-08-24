@@ -32,3 +32,5 @@ void GamePlayer_SetFireEnabled(bool enabled);
 
 void GamePlayer_ResetRun();      // 新开一局：状态全回默认
 void GamePlayer_ContinueRun();   // Continue：残机/B回满 P保留
+
+bool GamePlayer_CurrentBombKeepsCapture(); // 免费 Bomb 持续期间返回 true

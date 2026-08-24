@@ -11,6 +11,12 @@
 #include <cmath>
 #include <algorithm>
 #include "settings.h"
+#include "card_system.h"
+#include "item.h"
+#include "sfx.h" 
+#include "bullet.h"
+#include <cstdlib>
+#include "font.h" 
 
 using namespace DirectX;
 
@@ -32,6 +38,7 @@ struct EnemyBullet {
 	float behavior_value{};                        // 状态值 转角或重启速度
 	float telegraph_time{};                        // 触发前预告持续时间
 	bool triggered{};                              // 是否已经触发
+	bool wrong_answer{};						   // 是否是奖励弹幕（错误答案卡片的能力）
 };
 
 static constexpr int kBulletMax{ 4096 };
@@ -60,6 +67,24 @@ void Danmaku_Finalize() {
 }
 void Danmaku_ClearAll() {
 	g_Count = 0;
+}
+
+void Danmaku_ClearToScore(bool play_sound)
+{
+	if (g_Count <= 0) return;
+	if (play_sound) Sfx_Play(kSfxBreak, 0.70f); // 一次清屏只响一次
+	for (int i = 0; i < g_Count; ++i) {
+		GameItem_CreateClearPoint(g_Bullets[i].x, g_Bullets[i].y, 0.28f);
+	}
+	g_Count = 0; // 全部位置读取完后一次清池
+}
+
+void Danmaku_Destroy(int index)
+// 所有特殊能力共用这一条删除函数
+{
+	if (index < 0 || index >= g_Count) return; 
+	g_Bullets[index] = g_Bullets[--g_Count];
+	// 尾元素覆盖当前位置的那种删除
 }
 
 void Danmaku_Fire(BulletKind kind, const XMFLOAT4& color,
@@ -91,6 +116,7 @@ void Danmaku_Fire(BulletKind kind, const XMFLOAT4& color,
 	b.behavior_value = 0.0f;
 	b.telegraph_time = 0.0f;
 	b.triggered = false;
+	b.wrong_answer = false;
 }
 
 void Danmaku_FireTurnOnce(
@@ -199,9 +225,12 @@ void Danmaku_Update(float delta_time) {
 			}
 		}
 
-		b.angle += b.turn * delta_time;             // 原有持续转向仍然有效
-		b.x += cosf(b.angle) * b.speed * delta_time;
-		b.y += sinf(b.angle) * b.speed * delta_time;
+		b.angle += b.turn * delta_time; // 原有持续转向仍然有效
+
+		const float move_scale = Card_GetEnemyBulletMoveScale(b.x, b.y); 
+		// 进入圈内才是 0.9 是否有此能力在此函数里判断↑
+		b.x += cosf(b.angle) * b.speed * delta_time * move_scale;
+		b.y += sinf(b.angle) * b.speed * delta_time * move_scale; 
 	}
 
 	//出弹幕区边距回收
@@ -240,6 +269,21 @@ void Danmaku_Draw() {
 		const float size = k.size * scale;
 		//上面处理弹幕行为，警告，变形变色
 
+		if (b.wrong_answer) { // 标记必须比普通弹明显且持续可见
+			const float pulse = 1.0f + 0.18f * sinf(b.age * 8.0f);
+			// 缓慢呼吸
+			const float mark_size = (k.size + 24.0f) * pulse; 
+			// 光圈比弹体更大
+			Sprite_Draw(g_TextureId, b.x - mark_size * 0.5f, b.y - mark_size * 0.5f,
+				mark_size, mark_size, 1216, 0, 64, 64,
+				XMFLOAT4{ 1.0f, 0.82f, 0.12f, 0.52f });
+				// 复用护盾已经验证过的圆形辉光裁片，透明角保证标记是圆形
+
+			Font_Draw(L"!", b.x - 4.0f, b.y - mark_size * 0.75f, 26.0f,
+				XMFLOAT4{ 1.0f, 0.95f, 0.45f, 1.0f });
+		}
+
+		// 弹幕绘制
 		Sprite_Draw(
 			g_TextureId,
 			b.x - size * 0.5f,
@@ -274,20 +318,60 @@ CollisionCircle Danmaku_GetCollision(int index) {
 	return {b.x,b.y,kkind[b.kind].radius};
 }
 
-//擦弹
+//擦弹 返回擦弹总数
 int Danmaku_CheckGraze(const CollisionCircle& graze_circle)
 {
 	int count = 0;
-	for (int i = 0; i < g_Count; ++i) {
-		EnemyBullet& b = g_Bullets[i];
-		if (b.grazed) continue;// 擦过了，跳过
+	for (int i = 0; i < g_Count;) {
+		EnemyBullet& b = g_Bullets[i]; 
+		if (b.grazed) { 
+			++i;
+			continue;
+		}// 已擦过的跳过
 
 		const CollisionCircle c{ b.x, b.y, kkind[b.kind].radius };
 
-		if (Collision_isOverlap(graze_circle, c)) {
-			b.grazed = true;// 设置为已擦过
-			++count;
+		if (!Collision_isOverlap(graze_circle, c)) {// 没进入擦弹圈
+			++i; // 保留并前进
+			continue; // 不触发任何擦弹效果
 		}
+
+		b.grazed = true; 
+		// 登记首次擦弹
+		++count;
+
+		if (Card_ShouldConvertGraze()) {
+			// 好运护符独立掷一次 12%
+			GamePlayerBullet_CreateHoming(
+				// 从敌弹当前位置发出友方追踪弹
+				b.x, b.y, -1.57079633f, 900.0f, 8, 6.0f);
+			Danmaku_Destroy(i); 
+			continue;
+		}
+		++i;
+		// 没转化，保留这发已经擦过的敌弹
 	}
 	return count;
+}
+
+void Danmaku_MarkRandomWrongAnswer()
+// 每十秒由卡片计时器调用一次
+{
+	if (g_Count <= 0) return; 
+	const int start = std::rand() % g_Count;
+	//随机起点
+	for (int offset = 0; offset < g_Count; ++offset) {
+		const int index = (start + offset) % g_Count;
+		// 从随机点循环向后找
+		if (g_Bullets[index].wrong_answer) continue; 
+		g_Bullets[index].wrong_answer = true;
+		// 找到后标记这一发为奖励弹
+		return;
+	}
+}
+
+bool Danmaku_IsWrongAnswer(int index) 
+{
+	if (index < 0 || index >= g_Count) return false; 
+	return g_Bullets[index].wrong_answer;
 }

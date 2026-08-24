@@ -966,7 +966,7 @@ HRESULT DirectX::CreateWICTextureFromFile(
     return CreateWICTextureFromFileEx(d3dDevice, nullptr,
         fileName, maxsize,
         D3D11_USAGE_DEFAULT, D3D11_BIND_SHADER_RESOURCE, 0, 0,
-        WIC_LOADER_DEFAULT,
+        WIC_LOADER_IGNORE_SRGB, // 当前后备缓冲是 UNORM，保留 PNG 原始显示亮度
         texture, textureView);
 }
 
@@ -983,7 +983,7 @@ HRESULT DirectX::CreateWICTextureFromFile(
         fileName,
         maxsize,
         D3D11_USAGE_DEFAULT, D3D11_BIND_SHADER_RESOURCE, 0, 0,
-        WIC_LOADER_DEFAULT,
+        WIC_LOADER_IGNORE_SRGB, // mipmap 路径也使用相同的色彩规则
         texture, textureView);
 }
 

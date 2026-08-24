@@ -11,6 +11,7 @@
 #include <DirectXMath.h>
 #include <cmath>     // fmodf
 #include "sfx.h"
+#include "direct3d.h"
 
 using namespace DirectX;
 
@@ -37,6 +38,7 @@ static int g_RightTex[kPortraitMax];
 static int g_LeftCount{ 0 }, g_RightCount{ 0 };
 static int g_LeftFace{ 0 }, g_RightFace{ 0 };   // 当前表情下标
 static int g_TexWhite{ TEXTURE_INVALID_ID };
+static bool g_FullScreenBox{};
 
 static void UnloadPortraits()
 {
@@ -51,33 +53,64 @@ static void UnloadPortraits()
 	//清理两侧立绘和对话框
 }
 
-void Dialogue_Start(const DialogueScript* script)
+static void StartDialogueInternal(
+	const DialogueScript* script, bool full_screen_box)
 {
 	g_Script = script;
 	g_LineIndex = 0;
-	g_LeftFace = g_RightFace = 0;    // 都从 0 号表情开始
+	g_LeftFace = g_RightFace = 0;
 	g_State = kTalkFadeIn;
 	g_Timer = 0.0f;
+	g_FullScreenBox = full_screen_box;
+	// 一个入口，不管是普通对话还是 CG 对话，都走这里
+	// 用if判断来决定是否全屏对话框
 
-	// 加载立绘。防止数组越界
-	g_LeftCount = script->left_count < kPortraitMax ? script->left_count : kPortraitMax;
-	for (int i = 0; i < g_LeftCount; ++i) g_LeftTex[i] = Texture_Load(script->left_files[i]);
+	g_LeftCount = script->left_count < kPortraitMax
+		? script->left_count : kPortraitMax;
+	for (int i = 0; i < g_LeftCount; ++i) {
+		g_LeftTex[i] = Texture_Load(script->left_files[i]);
+	}
 
-	g_RightCount = script->right_count < kPortraitMax ? script->right_count : kPortraitMax;
-	for (int i = 0; i < g_RightCount; ++i) g_RightTex[i] = Texture_Load(script->right_files[i]);
+	g_RightCount = script->right_count < kPortraitMax
+		? script->right_count : kPortraitMax;
+	for (int i = 0; i < g_RightCount; ++i) {
+		g_RightTex[i] = Texture_Load(script->right_files[i]);
+	}
 
 	g_TexWhite = Texture_Load(L"Assets/Images/white.png");
 }
 
+void Dialogue_Start(const DialogueScript* script)
+{
+	StartDialogueInternal(script, false);
+}
+
+void Dialogue_StartCg(const DialogueScript* script)
+{
+	StartDialogueInternal(script, true);
+}
+
 bool Dialogue_IsActive() { return g_State != kTalkIdle; }
 
-//结束释放
+
+const DialogueLine* Dialogue_GetCurrentLine()
+{
+	if (!g_Script) return nullptr;
+	if (g_LineIndex < 0 || g_LineIndex >= g_Script->line_count) {
+		return nullptr;
+	}
+	return &g_Script->lines[g_LineIndex];
+}
+// 通过这个函数获取当前对话的指针
+
+// 结束释放
 void Dialogue_ForceEnd()
 {
 	if (g_State == kTalkIdle) return;    // 已经结束了，别重复释放
 	UnloadPortraits();
 	g_State = kTalkIdle;
 	g_Script = nullptr;
+	g_FullScreenBox = false;
 }
 
 //对话更新
@@ -177,15 +210,21 @@ void Dialogue_Draw()
 	}
 
 	// ---- 对话框：弹幕区底部半透明黑条 + 顶部一条亮线 ----
-	const float boxY = PLAYFIELD_BOTTOM - kBoxH;
-	Sprite_Draw(g_TexWhite, PLAYFIELD_LEFT, boxY, PLAYFIELD_WIDTH, kBoxH,
-		XMFLOAT4{ 0.0f, 0.0f, 0.0f, 0.75f * alpha });      // 半透明黑底
-	Sprite_Draw(g_TexWhite, PLAYFIELD_LEFT, boxY, PLAYFIELD_WIDTH, 2.0f,
-		XMFLOAT4{ 0.9f, 0.85f, 1.0f, 0.9f * alpha });      // 顶边 2px 亮线（提升质感）
+	// 有判断，是否为全屏对话框 也就是CG用的
+	const float box_left = g_FullScreenBox ? 0.0f : PLAYFIELD_LEFT;
+	const float box_right = g_FullScreenBox? static_cast<float>(SCREEN_WIDTH) : PLAYFIELD_RIGHT;
+	const float box_bottom = g_FullScreenBox? static_cast<float>(SCREEN_HEIGHT) : PLAYFIELD_BOTTOM;
+	const float box_width = box_right - box_left;
+	const float boxY = box_bottom - kBoxH;
+
+	Sprite_Draw(g_TexWhite, box_left, boxY, box_width, kBoxH,
+		XMFLOAT4{ 0.0f, 0.0f, 0.0f, 0.75f * alpha });
+	Sprite_Draw(g_TexWhite, box_left, boxY, box_width, 2.0f,
+		XMFLOAT4{ 0.9f, 0.85f, 1.0f, 0.9f * alpha });
 
 	// ---- 名字与台词 ----
 	if (line) {
-		const float textX = PLAYFIELD_LEFT + 30.0f;
+		const float textX = box_left + 40.0f;
 
 		if (line->name) {
 			// 名牌颜色：左红右蓝（灵梦红 和 其他的蓝色）
@@ -200,7 +239,7 @@ void Dialogue_Draw()
 
 		// 右下角闪烁的推进提示
 		if (fmodf(g_Timer, 0.8f) < 0.5f) {
-			Font_Draw(L"▼", PLAYFIELD_RIGHT - 50.0f, boxY + kBoxH - 42.0f, 26.0f,
+			Font_Draw(L"▼", box_right - 50.0f, boxY + kBoxH - 42.0f, 26.0f,
 				XMFLOAT4{ 1.0f, 1.0f, 1.0f, 0.8f * alpha });
 		}
 	}

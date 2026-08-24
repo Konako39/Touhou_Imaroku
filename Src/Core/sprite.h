@@ -69,4 +69,9 @@ void Sprite_DrawRotated(
 	const DirectX::XMFLOAT4& color
 );
 
+void Sprite_SetDrawOffset(float x, float y); 
+// 后续 Sprite 与 Font 统一叠加屏幕偏移
+void Sprite_ResetDrawOffset();
+// 每帧绘制结束归零
+
 #endif //SPRITE_H

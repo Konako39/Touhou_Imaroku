@@ -2,6 +2,8 @@
 // sprite.cpp —— 画一张 2D 贴图矩形
 //=============================================================================
 
+// 这里因为震动产生的偏移量，改了底层的渲染里的xy 都加了偏移
+
 #include "sprite.h"
 #include "direct3d.h"
 #include "shader.h"
@@ -28,6 +30,10 @@ struct Vertex
 static_assert(sizeof(Vertex) == 36, "Vertex stride must match shader InputLayout (36 bytes)");
 
 static constexpr int NUM_VERTEX{ 4 }; // 一个矩形用 4 个点 + TriangleStrip
+
+static float g_DrawOffsetX{};
+static float g_DrawOffsetY{};
+//震动的xy偏移
 
 bool Sprite_Initialize()
 {
@@ -154,10 +160,10 @@ void Sprite_Draw(int texture_id, float position_x, float position_y, float width
 
 	Vertex* vert = (Vertex*)msr.pData;
 
-	vert[0].position = { position_x,		 position_y, 0.0f };
-	vert[1].position = { position_x + width, position_y, 0.0f };
-	vert[2].position = { position_x,		 position_y + height, 0.0f };
-	vert[3].position = { position_x + width, position_y + height, 0.0f };
+	vert[0].position = { position_x + g_DrawOffsetX,		 position_y + g_DrawOffsetY, 0.0f };
+	vert[1].position = { position_x + width + g_DrawOffsetX, position_y + g_DrawOffsetY, 0.0f };
+	vert[2].position = { position_x + g_DrawOffsetX,		 position_y + height + g_DrawOffsetY, 0.0f };
+	vert[3].position = { position_x + width + g_DrawOffsetX, position_y + height + g_DrawOffsetY, 0.0f };
 
 	vert[0].color = color;
 	vert[1].color = color;
@@ -216,7 +222,7 @@ void Sprite_Draw(int texture_id, float position_x, float position_y, float width
 	Direct3D_GetDeviceContext()->VSSetConstantBuffers(1, 1, &g_pTestBuffer);
 
 	XMMATRIX mtxS = XMMatrixScaling(width, height, 1.0f);
-	XMMATRIX mtxT = XMMatrixTranslation(position_x, position_y, 0.0f);
+	XMMATRIX mtxT = XMMatrixTranslation(position_x + g_DrawOffsetX, position_y + g_DrawOffsetY, 0.0f);
 	XMMATRIX mtxP = XMMatrixOrthographicOffCenterLH(0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, 0.0f, 0.0f, 1.0f);
 
 	XMMATRIX mtx = mtxS * mtxT * mtxP;
@@ -283,7 +289,7 @@ void Sprite_DrawRotated(int texture_id, float center_x, float center_y,
 		XMMatrixTranslation(-0.5f, -0.5f, 0.0f) *          // 把 0~1 的方块挪到 中心在原点
 		XMMatrixScaling(width, height, 1.0f) *             // 缩放到目标大小
 		XMMatrixRotationZ(angle_rad) *                     // 绕原点旋转  所以要先归心
-		XMMatrixTranslation(center_x, center_y, 0.0f) *    // 平移到屏幕上的目标中心
+		XMMatrixTranslation(center_x + g_DrawOffsetX, center_y + g_DrawOffsetY, 0.0f) *    // 平移到屏幕上的目标中心
 		XMMatrixOrthographicOffCenterLH(                   // 屏幕像素坐标 → GPU 的 -1~1
 			0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, 0.0f, 0.0f, 1.0f);
 	Shader_SetMatrix(mtx);
@@ -312,4 +318,16 @@ void Sprite_DrawRotated(int texture_id, float center_x, float center_y,
 	Direct3D_GetDeviceContext()->OMSetBlendState(g_pBlendState, nullptr, 0xffffffff);
 	Direct3D_GetDeviceContext()->OMSetDepthStencilState(g_pDepthStencilState, 0);
 	Direct3D_GetDeviceContext()->Draw(NUM_VERTEX, 0);
+}
+
+void Sprite_SetDrawOffset(float x, float y) 
+{
+	g_DrawOffsetX = x;
+	g_DrawOffsetY = y;
+}
+
+void Sprite_ResetDrawOffset() 
+{
+	g_DrawOffsetX = 0.0f;
+	g_DrawOffsetY = 0.0f;
 }

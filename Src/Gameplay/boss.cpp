@@ -17,6 +17,7 @@
 #include "sfx.h"
 #include "direct3d.h"
 #include <algorithm>
+#include "../Gameplay/fight_pose.h" 
 
 using namespace DirectX;
 
@@ -40,7 +41,14 @@ static const BossDef* g_Def{ nullptr };
 static float g_X{}, g_Y{};	//BOSS中心
 static float g_TargetX{}, g_TargetY{};//移动目标点
 static float g_MoveTimer{ 0.0f };	//距下次游走时间计数
-static int g_TexId{ TEXTURE_INVALID_ID };
+
+static int g_TexId[kFlightPoseMax]{
+	TEXTURE_INVALID_ID,
+	TEXTURE_INVALID_ID,
+	TEXTURE_INVALID_ID,
+};
+static FlightPose g_FlightPose{ kFlightNeutral }; // 当前战斗姿态
+
 static int g_TexWhite{ TEXTURE_INVALID_ID };
 static int g_CutinTex{ TEXTURE_INVALID_ID };
 
@@ -66,6 +74,9 @@ static constexpr float kHomeY = PLAYFIELD_TOP + 190.0f;
 static constexpr float kEnterEase = 3.5f;         // 入场缓动系数
 static constexpr float kMoveEase = 2.5f;         // 游走缓动系数
 static constexpr float kBodyRadiusRatio = 0.35f;  // 碰撞半径 = 尺寸 × 比例
+
+// 符卡收取领取hp和player的事件通知
+static bool g_SpellCapturedEvent{};
 
 // ---- 弹幕函数,各路弹幕各自计算 ----
 static float g_FireAcc[4]{};
@@ -102,18 +113,23 @@ static void EnterState(BossState s)
 
 static float GetBossDrawWidth()
 {
-	if (!g_Def || g_TexId == TEXTURE_INVALID_ID) return 0.0f;
+	if (!g_Def ) return 0.0f;
 
-	const DirectX::XMUINT2 texture_size = Texture_GetSize(g_TexId);
-	// 读取源图像素尺寸
+	const int texture_id = g_TexId[g_FlightPose];
+	// 取得当前姿态纹理
+	if (texture_id == TEXTURE_INVALID_ID) return 0.0f;
+
+	const DirectX::XMUINT2 texture_size = Texture_GetSize(texture_id);
+
+
 	if (texture_size.y == 0) return g_Def->size;
 
+	// 纹理宽高比 = 宽度 ÷ 高度
 	const float aspect =
-		// 计算源图宽高比
 		static_cast<float>(texture_size.x) /
-		static_cast<float>(texture_size.y); 
-	return g_Def->size * aspect; 
-	// size 表示显示高度，据此求宽度
+		static_cast<float>(texture_size.y);
+	return g_Def->size * aspect;
+	// 固定高度，按比例求宽度
 }
 
 
@@ -146,13 +162,21 @@ static void StartPhase(int phase)
 
 void Boss_Start(const BossDef* def)
 {
+
 	g_Def = def;
-	g_TexId = Texture_Load(def->texture_file);
+
+	g_TexId[kFlightNeutral] = Texture_Load(def->texture_neutral_file);
+	g_TexId[kFlightLeft] =
+		Texture_Load(def->texture_left_file);
+	g_TexId[kFlightRight] = Texture_Load(def->texture_right_file);
+	g_FlightPose = kFlightNeutral;
+
 	g_TexWhite = Texture_Load(L"Assets/Images/white.png");
 	g_CutinTex = def->cutin_file ? Texture_Load(def->cutin_file) : TEXTURE_INVALID_ID; 
 	g_CutinTime = kCutinTotal;// Start 时总时长
 
 	g_BattleStartedEvent = false;
+	g_SpellCapturedEvent = false;
 	//初始是false
 
 	// 从弹幕区上方【正外侧】出发
@@ -177,16 +201,23 @@ bool Boss_TakeBattleStarted()
 
 void Boss_ForceEnd()
 {
-	Texture_Release(g_TexId);
+	for (int i = 0; i < kFlightPoseMax; ++i) {
+		Texture_Release(g_TexId[i]);
+		g_TexId[i] = TEXTURE_INVALID_ID;
+	}
+	g_FlightPose = kFlightNeutral;
+	// 清掉上一位 BOSS 的姿态
+
 	Texture_Release(g_TexWhite);
 	Texture_Release(g_CutinTex);
-	g_TexId = TEXTURE_INVALID_ID;
+
 	g_TexWhite = TEXTURE_INVALID_ID;
 	g_CutinTex = TEXTURE_INVALID_ID;
 	g_CutinTime = kCutinTotal;//强制结束演出
 	g_State = kBossIdle;
 	g_Def = nullptr;
 	g_BattleStartedEvent = false;
+	g_SpellCapturedEvent = false;
 	// 强制结束时丢弃尚未消费的旧事件
 }
 
@@ -234,6 +265,7 @@ static void FinishPhase(bool by_damage)
 
 	// 符卡收取：【是符卡】+【打掉的】+【全程没死没 Bomb】
 	if (ph.spell_name && by_damage && !g_PhaseFailed) {
+		g_SpellCapturedEvent = true;
 		Score_Add(ph.capture_bonus);
 		g_BonusPopValue = ph.capture_bonus;
 		g_BonusPopTimer = 2.5f;
@@ -245,6 +277,9 @@ static void FinishPhase(bool by_damage)
 		GameItem_CreateScatter(kItemPowerBig, g_X, g_Y, 2);
 		GameItem_CreateScatter(kItemPoint, g_X, g_Y, 6);
 		Score_Add(10000);
+		const int card_count = std::max(0, g_Def->card_drop_count);
+		GameItem_CreateScatter(kItemCard, g_X, g_Y, card_count);
+		//掉卡，因为每个boss不一样所以这里获取card_count
 		EnterState(kBossExplode);
 	}
 	else {
@@ -255,6 +290,7 @@ static void FinishPhase(bool by_damage)
 void Boss_Update(float dt)
 {
 	if (g_State == kBossIdle || g_State == kBossDone) return;
+	const float previous_x = g_X;
 	g_Timer += dt;
 	if (g_BonusPopTimer > 0.0f) g_BonusPopTimer -= dt;
 	//那个收取成功的字的剩余时间计算
@@ -347,6 +383,19 @@ void Boss_Update(float dt)
 
 	default: break;
 	}
+
+	//用x位移计算下一帧的状态
+	const float moved_x = g_X - previous_x;
+	if (moved_x < -0.20f) {
+		g_FlightPose = kFlightLeft;
+	}
+	else if (moved_x > 0.20f) {
+		g_FlightPose = kFlightRight;
+	}
+	else {
+		g_FlightPose = kFlightNeutral;
+	}
+
 }
 
 
@@ -359,7 +408,7 @@ void Boss_Draw()
 		const float draw_h = g_Def->size;
 		const float draw_w = GetBossDrawWidth();
 		// 根据源图比例计算显示宽度
-		Sprite_Draw( g_TexId,
+		Sprite_Draw(g_TexId[g_FlightPose],
 			g_X - draw_w * 0.5f, g_Y - draw_h * 0.5f,
 			draw_w,draw_h);
 	}
@@ -502,3 +551,9 @@ void Boss_ApplyDamage(int damage)
 	}
 }
 
+bool Boss_TakeSpellCaptured()
+{
+	if (!g_SpellCapturedEvent) return false;
+	g_SpellCapturedEvent = false;
+	return true;
+}

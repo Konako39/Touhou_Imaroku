@@ -13,6 +13,7 @@ struct DialogueLine
 	int portrait;			//用说话人的第几张立绘
 	const wchar_t* name;	//说话人名
 	const wchar_t* text;	//台词
+	const wchar_t* cg_file{ nullptr };// 留空保持当前CG
 };
 
 //一段完整的对话脚本
@@ -25,6 +26,10 @@ struct DialogueScript
 };
 
 void Dialogue_Start(const DialogueScript* script);//开始对话
+void Dialogue_StartCg(const DialogueScript* script);
+// 与普通对话共用状态机，但对话框铺满整个逻辑画面宽度
+const DialogueLine* Dialogue_GetCurrentLine();
+// 返回当前台词 淡出、结束或索引无效时返回 nullptr
 bool Dialogue_IsActive();	//在对话中？
 void Dialogue_Update(float delta_time);
 void Dialogue_Draw();

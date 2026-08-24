@@ -11,6 +11,7 @@
 #include "enemy.h"
 #include <algorithm>
 #include "boss.h"			//主要是追踪弹要用
+#include "card_system.h"	//追踪卡要用
 using namespace DirectX;
 
 
@@ -73,6 +74,12 @@ void GamePlayerBullet_Create(float x, float y, float angle, float speed, int dam
 	//普通弹
 	b.homing = false;
 	b.turn_rate = 0.0f;
+
+	b.angle = angle; // 追踪需要知道当前朝向，普通弹保存也没有副作用
+	b.speed = speed; // 追踪时每帧要用标量速度重算 vx/vy
+	b.homing = Card_Has(kCardHoming); // 有卡时，所有从普通入口出生的弹都追踪
+	b.turn_rate = b.homing ? 5.2f : 0.0f; // 每秒最多转 5.2 弧度
+
 }
 void GamePlayerBullet_CreateHoming(float x, float y, float angle, float speed, int damage, float turn_rate) {
 	if (g_Count >= kBulletMax)

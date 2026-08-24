@@ -1,10 +1,5 @@
 ﻿//=============================================================================
-// direct3d.cpp —— Direct3D11 初始化与每帧清屏/呈现
-//
-// 谁调用：
-//   Application_Initialize → Direct3D_Initialize
-//   Application_Draw       → Direct3D_DrawBegin / Present
-//   Shader/Sprite/Texture  → GetDevice / GetDeviceContext 创建 GPU 资源
+// Direct3D11 初始化与每帧清屏/呈现
 //=============================================================================
 
 #include <d3d11.h>

@@ -76,5 +76,16 @@ int Danmaku_ActiveCount();
 CollisionCircle Danmaku_GetCollision(int index);
 
 // 擦弹检测：把与 graze_circle 重叠、且从未被擦过的弹标记为已擦，
-// 返回本帧新擦到的弹数（加分逻辑由调用方处理）
+// 返回本帧新擦到的弹数（加分逻辑调用方处理）
 int Danmaku_CheckGraze(const CollisionCircle& graze_circle);
+
+//删除指定弹幕
+void Danmaku_Destroy(int index);
+
+// 可见清弹：敌弹转点并可播放一次破碎音
+void Danmaku_ClearToScore(bool play_sound = true); 
+
+void Danmaku_MarkRandomWrongAnswer();
+// 随机标记一发当前存在的敌弹
+bool Danmaku_IsWrongAnswer(int index);
+// 碰撞层查询指定敌弹是否安全

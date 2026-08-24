@@ -12,6 +12,7 @@
 #include <DirectXMath.h>
 #include "sound.h"
 #include <cmath>  
+#include "cg_scene.h"
 
 static int g_TexWhite{ TEXTURE_INVALID_ID };
 static float g_Timer{ 0.0f };
@@ -34,7 +35,9 @@ void Result_Update(float delta_time)
 	g_Timer += delta_time;
 	// 2秒内不接受输入，防止结算时的 Z 连打误触
 	if (g_Timer > 2.0f && InputKeyboard_IsTrigger(KK_Z)) {
-		Scene_SetNextScene(kTitle);
+		Cg_Request(kCgEnding);
+		// 进入结局CG
+		Scene_SetNextScene(kCg);
 	}
 }
 

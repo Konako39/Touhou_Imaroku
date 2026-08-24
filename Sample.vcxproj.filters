@@ -34,6 +34,12 @@
     <Filter Include="Src\Hud">
       <UniqueIdentifier>{c5988b5b-0feb-469b-bd46-b418f6e60c20}</UniqueIdentifier>
     </Filter>
+    <Filter Include="docs">
+      <UniqueIdentifier>{0a5ca51c-af7b-436d-aa01-6f48ecffb82e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="docs\卡">
+      <UniqueIdentifier>{618a4278-800b-4399-933b-4f7b4e2582c3}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Src\Main\main.cpp">
@@ -152,6 +158,15 @@
     </ClCompile>
     <ClCompile Include="Src\Hud\music_banner.cpp">
       <Filter>Src\Hud</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Gameplay\fight_pose.cpp">
+      <Filter>Src\Gameplay</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Gameplay\card_system.cpp">
+      <Filter>Src\Gameplay</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Scene\cg_scene.cpp">
+      <Filter>Src\Scene</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -278,6 +293,15 @@
     <ClInclude Include="Src\Hud\music_banner.h">
       <Filter>Src\Hud</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Gameplay\fight_pose.h">
+      <Filter>Src\Gameplay</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Gameplay\card_system.h">
+      <Filter>Src\Gameplay</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Scene\cg_scene.h">
+      <Filter>Src\Scene</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Assets\Shaders\shader_pixel_2d.hlsl">
@@ -288,27 +312,101 @@
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
-    <None Include="docs\00-开发者的地图.md" />
-    <None Include="docs\01-地基改造.md" />
-    <None Include="docs\02-自机觉醒.md" />
-    <None Include="docs\03-弹幕引擎.md" />
-    <None Include="docs\04-生死与Bomb.md" />
-    <None Include="docs\05-道具与火力.md" />
-    <None Include="docs\06-背景滚动.md" />
-    <None Include="docs\07-道中脚本.md" />
-    <None Include="docs\08-对话系统.md" />
-    <None Include="docs\09-BOSS与符卡.md" />
-    <None Include="docs\10-HUD与演出.md" />
-    <None Include="docs\11-三关流程.md" />
-    <None Include="docs\12-声音的魔法.md" />
-    <None Include="docs\13-产品级打磨.md" />
-    <None Include="docs\14-角色动画与自机系统.md" />
-    <None Include="docs\15-弹幕语法与关卡导演.md" />
-    <None Include="docs\16-现代化流程与可访问性.md" />
-    <None Include="docs\17-视觉基础修正.md" />
-    <None Include="docs\20-曲目信息与BOSS换曲.md" />
-    <None Include="docs\21-BOSS符卡立绘.md" />
-    <None Include="docs\22-角色飞行状态图.md" />
-    <None Include="docs\23-可选云端排行榜.md" />
+    <None Include="docs\00-开发者的地图.md">
+      <Filter>docs</Filter>
+    </None>
+    <None Include="docs\01-地基改造.md">
+      <Filter>docs</Filter>
+    </None>
+    <None Include="docs\02-自机觉醒.md">
+      <Filter>docs</Filter>
+    </None>
+    <None Include="docs\03-弹幕引擎.md">
+      <Filter>docs</Filter>
+    </None>
+    <None Include="docs\04-生死与Bomb.md">
+      <Filter>docs</Filter>
+    </None>
+    <None Include="docs\05-道具与火力.md">
+      <Filter>docs</Filter>
+    </None>
+    <None Include="docs\06-背景滚动.md">
+      <Filter>docs</Filter>
+    </None>
+    <None Include="docs\07-道中脚本.md">
+      <Filter>docs</Filter>
+    </None>
+    <None Include="docs\08-对话系统.md">
+      <Filter>docs</Filter>
+    </None>
+    <None Include="docs\09-BOSS与符卡.md">
+      <Filter>docs</Filter>
+    </None>
+    <None Include="docs\10-HUD与演出.md">
+      <Filter>docs</Filter>
+    </None>
+    <None Include="docs\11-三关流程.md">
+      <Filter>docs</Filter>
+    </None>
+    <None Include="docs\12-声音的魔法.md">
+      <Filter>docs</Filter>
+    </None>
+    <None Include="docs\13-产品级打磨.md">
+      <Filter>docs</Filter>
+    </None>
+    <None Include="docs\14-角色动画与自机系统.md">
+      <Filter>docs</Filter>
+    </None>
+    <None Include="docs\15-弹幕语法与关卡导演.md">
+      <Filter>docs</Filter>
+    </None>
+    <None Include="docs\16-现代化流程与可访问性.md">
+      <Filter>docs</Filter>
+    </None>
+    <None Include="docs\17-视觉基础修正.md">
+      <Filter>docs</Filter>
+    </None>
+    <None Include="docs\20-曲目信息与BOSS换曲.md">
+      <Filter>docs</Filter>
+    </None>
+    <None Include="docs\21-BOSS符卡立绘.md">
+      <Filter>docs</Filter>
+    </None>
+    <None Include="docs\22-角色飞行状态图.md">
+      <Filter>docs</Filter>
+    </None>
+    <None Include="docs\23-可选云端排行榜.md">
+      <Filter>docs</Filter>
+    </None>
+    <None Include="docs\24-卡片系统的地基.md">
+      <Filter>docs\卡</Filter>
+    </None>
+    <None Include="docs\25-三选一的卡片桌.md">
+      <Filter>docs\卡</Filter>
+    </None>
+    <None Include="docs\26-三个轻量能力.md">
+      <Filter>docs\卡</Filter>
+    </None>
+    <None Include="docs\27-伤害结算只有一个出口.md">
+      <Filter>docs\卡</Filter>
+    </None>
+    <None Include="docs\28-防御与Bomb管线.md">
+      <Filter>docs\卡</Filter>
+    </None>
+    <None Include="docs\29-擦弹能量回路.md">
+      <Filter>docs\卡</Filter>
+    </None>
+    <None Include="docs\30-被击之前的最后裁决.md">
+      <Filter>docs\卡</Filter>
+    </None>
+    <None Include="docs\31-卡片系统总验收.md">
+      <Filter>docs\卡</Filter>
+    </None>
+    <None Include="docs\32-重铸迷你八卦炉.md">
+      <Filter>docs\卡</Filter>
+    </None>
+    <None Include="docs\35-开场与结局CG.md">
+      <Filter>docs\卡</Filter>
+    </None>
   </ItemGroup>
 </Project>

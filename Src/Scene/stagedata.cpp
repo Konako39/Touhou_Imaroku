@@ -21,14 +21,17 @@ static const wchar_t* kReimuFiles[]{
 //============================ 第一面 ============================
 
 static const DialogueLine kStage1Opening[]{
-	{ kSideLeft, 0, L"博麗霊夢", L"また異変……結界の様子がおかしいわね。" },
-	{ kSideLeft, 1, L"博麗霊夢", L"まあいいわ。誰の仕業だろうと、ぶっ飛ばせば分かること。" },
-};
+	{ kSideLeft, 0, L"博麗霊夢", L"あ～つ～い～……。" },
+	{ kSideLeft, 1, L"博麗霊夢", L"これは普通じゃないわね。やっぱり何かある。" },
+	{ kSideLeft, 0, L"博麗霊夢", L"どこへ向かえばいいか分からないけど……。" },
+	{ kSideLeft, 0, L"博麗霊夢", L"まずは手掛かりとカードを集めましょう。" }, };
 
 static const DialogueScript kStage1OpeningScript{
 	kReimuFiles, 2,      // 左侧：灵梦 2 张差分
 	kReimuFiles, 0,          // 右侧：没人（独白）
-	kStage1Opening, 2,
+	kStage1Opening,
+	static_cast<int>(sizeof(kStage1Opening) / sizeof(kStage1Opening[0])),
+	// 自动计算
 };
 
 //BOSS
@@ -154,29 +157,48 @@ static const wchar_t* kBoss1Files[]{
 };
 
 static const DialogueLine kStage1PreTalk[]{
-	{ kSideRight, 0, L"???",      L"あら、紅白の巫女。そんなに急いでどこへ？" },
-	{ kSideLeft,  1, L"博麗霊夢", L"あんたが騒ぎの元ね。名前を言いなさい。" },
-	{ kSideRight, 1, L"夜雀",     L"失礼ね〜。なら聞かせてあげる、夜雀の歌を！" },
-};
+	{ kSideRight, 0, L"???",      L"止まれ～～！" },
+	{ kSideLeft,  0, L"博麗霊夢", L"？" },
+	{ kSideRight, 0, L"???",      L"これ以上、先へ飛んじゃ駄目だよ？" },
+	{ kSideLeft,  0, L"博麗霊夢", L"あんた、誰よ。" },
+	{ kSideRight, 0, L"EMO",      L"私はEMO。" },
+	{ kSideRight, 0, L"EMO",      L"中国語だと、ちょうど――" },
+	{ kSideRight, 0, L"EMO",      L"『悪魔』みたいな発音なんだよ。" },
+	{ kSideLeft,  0, L"博麗霊夢", L"どうでもいいわ。" },
+	{ kSideLeft,  0, L"博麗霊夢", L"今まで見たことがないわね。" },
+	{ kSideLeft,  0, L"博麗霊夢", L"外から来た妖怪？" },
+	{ kSideLeft,  1, L"博麗霊夢", L"それにしても、ずいぶん大げさな格好ね。" },
+	{ kSideRight, 0, L"EMO",      L"可愛くない？" },
+	{ kSideRight, 1, L"EMO",      L"とにかく、この先は通行禁止～！" },
+	{ kSideRight, 1, L"EMO",      L"早く帰りなよ～、空を飛ぶ人間～。" },
+	{ kSideLeft,  1, L"博麗霊夢", L"やっぱり、一度ぶん殴るしかないみたいね。" },
+	{ kSideRight, 0, L"EMO",      L"？" }, };
 
 static const DialogueLine kStage1PostTalk[]{
-	{ kSideRight, 1, L"夜雀",     L"うぅ……歌が途切れちゃった……" },
-	{ kSideLeft,  0, L"博麗霊夢", L"次。異変の元はまだ先にいるわ。" },
-};
+	{ kSideRight, 1, L"EMO",      L"何なのよ！　本当に面倒なルール！" },
+	{ kSideRight, 1, L"EMO",      L"どうして弾幕がこっちへ戻ってくるのよ！" },
+	{ kSideLeft,  0, L"博麗霊夢", L"勘は正しかったみたいね。" },
+	{ kSideLeft,  0, L"博麗霊夢", L"この道を、そのまま進んでみましょう。" }, };
 
 static const DialogueScript kStage1PreScript{
-	kReimuFiles, 2, kBoss1Files, 2, kStage1PreTalk, 3,
+	kReimuFiles, 2, kBoss1Files, 2, kStage1PreTalk, 
+	static_cast<int>(sizeof(kStage1PreTalk) / sizeof(kStage1PreTalk[0])),
 };
 static const DialogueScript kStage1PostScript{
-	kReimuFiles, 2, kBoss1Files, 2, kStage1PostTalk, 2,
+	kReimuFiles, 2, kBoss1Files, 2, kStage1PostTalk, 	
+	static_cast<int>(sizeof(kStage1PostTalk) / sizeof(kStage1PostTalk[0])),
 };
 
 static const BossDef kStage1Boss{
-	L"夜雀", L"Assets/Images/Character/1DBOSS_EMO/emo_jiti.png", 
-	L"Assets/Images/Character/1DBOSS_EMO/emo_Normal.png",
-	128.0f,
-	kStage1BossPhases, 3,
-	&kStage1PreScript, &kStage1PostScript,
+	L"夜雀",                                      // 名字
+	L"Assets/Images/Character/Boss1/boss_neutral.png", // 中立战斗小图
+	L"Assets/Images/Character/Boss1/boss_left.png",    // 左飞战斗小图
+	L"Assets/Images/Character/Boss1/boss_right.png",   // 右飞战斗小图
+	L"Assets/Images/Character/1DBOSS_EMO/emo_Normal.png", // 符卡大立绘
+	128.0f,                                        // 战斗小图显示高度
+	kStage1BossPhases, 3,                          // 阶段表与数量
+	& kStage1PreScript,& kStage1PostScript,         // 对话脚本
+	1,
 };
 
 
@@ -232,11 +254,17 @@ static const DialogueLine kStage2Post[]{
 };
 static const DialogueScript kStage2PreScript{ kReimuFiles, 2, kBoss2Files, 2, kStage2Pre,  2 };
 static const DialogueScript kStage2PostScript{ kReimuFiles, 2, kBoss2Files, 2, kStage2Post, 1 };
+
 static const BossDef kStage2Boss{
-	L"夜雀", L"Assets/Images/Character/1DBOSS_EMO/emo_jiti.png", 
-	L"Assets/Images/Character/1DBOSS_EMO/emo_Normal.png",
-	128.0f,
-	kStage2BossPhases, 3, &kStage2PreScript, &kStage2PostScript,
+	L"夜雀",                                      // 名字
+	L"Assets/Images/Character/Boss1/boss_neutral.png", // 中立战斗小图
+	L"Assets/Images/Character/Boss1/boss_left.png",    // 左飞战斗小图
+	L"Assets/Images/Character/Boss1/boss_right.png",   // 右飞战斗小图
+	L"Assets/Images/Character/1DBOSS_EMO/emo_Normal.png", // 符卡大立绘
+	128.0f,                                        // 战斗小图显示高度
+	kStage1BossPhases, 3,                          // 阶段表与数量
+	& kStage1PreScript,& kStage1PostScript,         // 对话脚本
+	1,												// 掉1张卡
 };
 
 //============================ 第三面（最终面）============================
@@ -278,11 +306,17 @@ static const DialogueLine kStage3Post[]{
 };
 static const DialogueScript kStage3PreScript{ kReimuFiles, 2, kBoss3Files, 2, kStage3Pre,  3 };
 static const DialogueScript kStage3PostScript{ kReimuFiles, 2, kBoss3Files, 2, kStage3Post, 2 };
+
 static const BossDef kStage3Boss{
-	L"夜雀", L"Assets/Images/Character/1DBOSS_EMO/emo_jiti.png", 
-	L"Assets/Images/Character/1DBOSS_EMO/emo_Normal.png",
-	128.0f,
-	kStage3BossPhases, 3, &kStage3PreScript, &kStage3PostScript,
+	L"夜雀",                                      // 名字
+	L"Assets/Images/Character/Boss1/boss_neutral.png", // 中立战斗小图
+	L"Assets/Images/Character/Boss1/boss_left.png",    // 左飞战斗小图
+	L"Assets/Images/Character/Boss1/boss_right.png",   // 右飞战斗小图
+	L"Assets/Images/Character/1DBOSS_EMO/emo_Normal.png", // 符卡大立绘
+	128.0f,                                        // 战斗小图显示高度
+	kStage1BossPhases, 3,                          // 阶段表与数量
+	& kStage1PreScript,& kStage1PostScript,         // 对话脚本
+	1,												// 掉1张卡
 };
 
 //============================ 数据包出口 ============================

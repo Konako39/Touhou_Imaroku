@@ -23,13 +23,20 @@ struct BossPhase
 //BOSS的定义
 struct BossDef {
 	const wchar_t* name;	//显示名字 显示在血条旁边
-	const wchar_t* texture_file;
-	const wchar_t* cutin_file;//宣言符卡时候的立绘
+
+	const wchar_t* texture_neutral_file; // 战斗小图：中立
+	const wchar_t* texture_left_file;    // 战斗小图：左飞
+	const wchar_t* texture_right_file;   // 战斗小图：右飞
+
+	const wchar_t* cutin_file;           // 符卡大立绘
 	float size;
 	const BossPhase* phases;
 	int phase_count;
+
 	const DialogueScript* pre_talk;	//战前对话
 	const DialogueScript* post_talk;//战后对话
+
+	int card_drop_count;//掉卡数量
 };
 
 void Boss_Start(const BossDef* def);//boss出场 从屏幕外入场
@@ -46,4 +53,7 @@ void Boss_ApplyDamage(int damage);
 void Boss_NotifyPlayerFail();		//玩家是否死亡或者放b，通知，收卡判定用
 void Boss_ForceEnd();				//场景退出
 bool Boss_TakeBattleStarted();
+
+bool Boss_TakeSpellCaptured();
+// 成功收取时领取一次
 

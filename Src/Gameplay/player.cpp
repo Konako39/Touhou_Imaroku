@@ -17,13 +17,22 @@
 #include "sfx.h"
 #include "../../sprite_animation.h"       // 读取序列帧编号
 #include "settings.h" 
+#include "fight_pose.h"
+#include "card_system.h"
 
 using namespace DirectX;
 
-static int g_TextureId_Player{ TEXTURE_INVALID_ID };
+static int g_TextureId_Player[kFlightPoseMax]{
+	TEXTURE_INVALID_ID,
+	TEXTURE_INVALID_ID,
+	TEXTURE_INVALID_ID,
+};
+static FlightPose g_FlightPose{ kFlightNeutral }; // 玩家当前显示状态
+
 static int g_TextureId_White{ TEXTURE_INVALID_ID };  // 判定点用白图（白图染色大法）
 static int g_TextureId_Option{ TEXTURE_INVALID_ID };
 static constexpr float kOptionSize{ 32.0f };//僚机
+static float g_OptionRotation{}; // 红色阴阳玉持续自转角度
 static bool g_FocusToggleOn{ false };
 
 static XMFLOAT2 g_PlayerPosition{};                   // 贴图左上角
@@ -64,11 +73,13 @@ static bool g_GameOver{false};
 
 static float g_BombTimer{ 0.0f };		//Boom时间计时器
 static float g_InvincibleTimer{ 0.0f };	//无敌时间计时器
+static constexpr float kBombDuration{ 2.0f };       // Bomb 清弹持续
+static float g_BombTotalDuration{ kBombDuration }; // 本次 Bomb 的结算总时长
+static bool g_CurrentBombIsFree{}; // 只在当前 Bomb 持续期间保留上下文
 
 static constexpr float kDyingTime{ 0.8f };			//死亡演出时长
 static constexpr float kDeathbombWindow{ 0.3f };	//决死允许时长
 static constexpr float kRespawnInvincible{ 3.0f };	//复活后无敌时长
-static constexpr float kBombDuration{ 2.0f };       // Bomb 清弹持续
 static constexpr float kBombInvincible{ 3.0f };     // Bomb 附带无敌（必须 ≥ Duration）
 static constexpr int   kDeathPowerLoss{ 100 };      // 死亡掉多少火力（100 = 一级）
 static constexpr int   kRespawnBombs{ 3 };          // 复活后 Bomb 补满到几枚
@@ -257,17 +268,30 @@ static void Fire()
 }
 
 static bool TryBomb() {
-	if (g_Bombs <= 0)	return false;
-	if (g_BombTimer > 0.0f) return false;//上一个b还在持续
+	if (g_BombTimer > 0.0f) return false;
+	const bool use_free = Card_TryUseFreeBomb();
+	// 免费机会优先
 
-	--g_Bombs;
-	Sfx_Play(kSfxBomb);
-	g_BombTimer = kBombDuration;
-	g_InvincibleTimer = kBombDuration;
+	if (!use_free && g_Bombs <= 0) return false;
+	if (!use_free) --g_Bombs; 
 
-	//演出
+	g_CurrentBombIsFree = use_free;
+	// 是否有免费boom保存到整个持续期，供收卡规则查询
+
+	g_BombTotalDuration = Card_ConsumeBombDuration(kBombDuration);
+	// 结算超级与夜叉时长
+
+	g_BombTimer = g_BombTotalDuration;
+	g_InvincibleTimer = g_BombTotalDuration;
+	// 无敌与消弹持续期一致
+
+	Sfx_Play(kSfxBomb); 
+	// 确认成功启动后再播放音效
+	Sfx_Play(kSfxBreak, 0.70f);
+
 	const XMFLOAT2 c = GamePlayer_GetCenter();
 	GameExplosion_Create(kPlayerExplosion, c.x - 64.0f, c.y - 64.0f);
+
 	return true;
 }
 
@@ -285,9 +309,17 @@ void GamePlayer_Initialize(float startX, float startY)
 	//static的变量的生命周期是整个程序
 
 
-	g_TextureId_Player = Texture_Load(L"Assets/Images/Player.png");
+	g_TextureId_Player[kFlightNeutral] =
+		Texture_Load(L"Assets/Images/Player/player_neutral.png"); // 加载正常飞行图
+	g_TextureId_Player[kFlightLeft] =
+		Texture_Load(L"Assets/Images/Player/player_left.png");    // 加载左飞图
+	g_TextureId_Player[kFlightRight] =
+		Texture_Load(L"Assets/Images/Player/player_right.png");   // 加载右飞图
+
+	g_FlightPose = kFlightNeutral;                              // 新局从中立显示
 	g_TextureId_White = Texture_Load(L"Assets/Images/white.png");  // 判定点用
-	g_TextureId_Option = Texture_Load(L"Assets/Images/white.png");  // 僚机用
+	g_TextureId_Option = Texture_Load(L"Assets/Images/Player/orb_red.png"); // 红色阴阳玉僚机
+	g_OptionRotation = 0.0f;
 
 	
 	g_PlayerPosition = { startX, startY };
@@ -297,21 +329,32 @@ void GamePlayer_Initialize(float startX, float startY)
 
 void GamePlayer_Finalize()
 {
-	Texture_Release(g_TextureId_Player);
+	for (int i = 0; i < kFlightPoseMax; ++i) {
+		Texture_Release(g_TextureId_Player[i]);
+		g_TextureId_Player[i] = TEXTURE_INVALID_ID;
+	}
+
 	Texture_Release(g_TextureId_White);
 	Texture_Release(g_TextureId_Option);
 
-	g_TextureId_Player = TEXTURE_INVALID_ID; 
 	g_TextureId_White = TEXTURE_INVALID_ID;
 	g_TextureId_Option = TEXTURE_INVALID_ID;
 }
 
 void GamePlayer_Update(float delta_time)
 {
+	if (Card_Has(kCardYasha)) { 
+		// 夜叉形态每帧校正，拒绝其他系统把状态改回去
+		g_Lives = 0; // 永远零残机
+		g_Power = kPowerMax; // Power 永远保持MAX
+	}
+	//这个逻辑有点狗屎，但这样最方便
+
 	//-----计时器-----
 	g_StateTimer += delta_time;
 	if (g_InvincibleTimer > 0.0f) g_InvincibleTimer -= delta_time;
 	if (g_BombTimer > 0.0f) g_BombTimer -= delta_time;
+	g_OptionRotation = fmodf(g_OptionRotation + delta_time * 2.4f, 6.2831853f);
 	//-----状态机-----
 	switch (g_State) {
 	case kStateDying:
@@ -376,9 +419,19 @@ void GamePlayer_Update(float delta_time)
 	XMFLOAT2 direction{ 0.0f, 0.0f };
 	if (InputKeyboard_IsPress(KK_UP))    direction.y -= 1.0f;// 减= 上
 	if (InputKeyboard_IsPress(KK_DOWN))  direction.y += 1.0f;
+
 	if (InputKeyboard_IsPress(KK_LEFT))  direction.x -= 1.0f;
 	if (InputKeyboard_IsPress(KK_RIGHT)) direction.x += 1.0f;
 	// 用是 += / -= 而不是 = ：同时按左右会互相抵消成 0
+	if (direction.x < 0.0f) {
+		g_FlightPose = kFlightLeft; 
+	}
+	else if (direction.x > 0.0f) {
+		g_FlightPose = kFlightRight; 
+	}
+	else {
+		g_FlightPose = kFlightNeutral;
+	}
 
 	// ----- 2) Shift 决定速度档位 -----
 	const float speed = GamePlayer_IsFocus() ? kSpeedFocus : kSpeedHigh;
@@ -394,8 +447,25 @@ void GamePlayer_Update(float delta_time)
 	}
 
 	// ----- 4) 限制位置到弹幕区 -----
-	g_PlayerPosition.x = std::clamp(g_PlayerPosition.x, PLAYFIELD_LEFT, PLAYFIELD_RIGHT - kSize);
-	g_PlayerPosition.y = std::clamp(g_PlayerPosition.y, PLAYFIELD_TOP, PLAYFIELD_BOTTOM - kSize);
+	if (Card_Has(kCardShuttle)) {
+		// 穿梭机卡片改变左右边界规则
+		if (g_PlayerPosition.x + kSize < PLAYFIELD_LEFT) {
+			// 整张图已经离开左侧
+			g_PlayerPosition.x = PLAYFIELD_RIGHT; 
+			// 把贴图左边放到右边界，下一帧开始进入
+		}
+		else if (g_PlayerPosition.x > PLAYFIELD_RIGHT) {
+			g_PlayerPosition.x = PLAYFIELD_LEFT - kSize; 
+		}
+	}
+	else {
+		g_PlayerPosition.x = std::clamp(
+			g_PlayerPosition.x, PLAYFIELD_LEFT, PLAYFIELD_RIGHT - kSize);
+	}		// 正常左右不穿逻辑
+
+	g_PlayerPosition.y = std::clamp(
+		g_PlayerPosition.y, PLAYFIELD_TOP, PLAYFIELD_BOTTOM - kSize);
+	// 上下永远不穿屏，避免躲到 HUD 或画框里
 
 	// ----- 5) Z 连射-----
 	g_FireTimer -= delta_time; 
@@ -443,12 +513,14 @@ void GamePlayer_Draw()
 	for (int i = 0; i < option_count; ++i)
 	{
 		const XMFLOAT2 c = GetOptionCenter(i);//获得中心
-		Sprite_Draw(
+		Sprite_DrawRotated(
 			g_TextureId_Option,
-			c.x - kOptionSize * 0.5f,
-			c.y - kOptionSize * 0.5f,
+			c.x,
+			c.y,
 			kOptionSize,
-			kOptionSize
+			kOptionSize,
+			g_OptionRotation,
+			XMFLOAT4{ 1.0f, 1.0f, 1.0f, 1.0f }
 		);
 	}
 	//无敌闪烁 每0.15秒里0.06秒不画
@@ -457,14 +529,15 @@ void GamePlayer_Draw()
 	}
 	else {
 		// 画出自机
-		Sprite_Draw(g_TextureId_Player, g_PlayerPosition.x, g_PlayerPosition.y, kSize, kSize);
+		Sprite_Draw(g_TextureId_Player[g_FlightPose], g_PlayerPosition.x, g_PlayerPosition.y, kSize, kSize);
 	
 	}
 
 	//B演出 全屏白闪，自机中心扩散的光环
 	if (g_BombTimer > 0.0f) {
-		const float progress = 1.0f - g_BombTimer / kBombDuration;//0到1的进度
-		const float r = 100.0f + progress * 1400.0f;	//半径从100到1500 进度来控制
+		const float progress = 1.0f - g_BombTimer / g_BombTotalDuration;
+		// Timer是原本时间，分母是计算出来的真实时间
+		const float r = 100.0f + progress * 1400.0f;
 		const XMFLOAT2 c = GamePlayer_GetCenter();
 		
 		//全屏白闪，透明度随进度衰减
@@ -474,7 +547,7 @@ void GamePlayer_Draw()
 		//这里最后乘一个闪烁强度
 		
 		//扩散光环
-		Sprite_Draw(g_TextureId_Player,
+		Sprite_Draw(g_TextureId_Player[g_FlightPose],
 			c.x - r * 0.5f, c.y - r * 0.5f, r, r,
 			XMFLOAT4{ 1.0f, 1.0f, 1.0f, 0.5f * (1.0f - progress) });
 	
@@ -501,9 +574,10 @@ void GamePlayer_Draw()
 }
 
 void GamePlayer_Kill() {
-	Sfx_Play(kSfxPlayerDie);
 	if (g_State != kStateAlive) return; //已经在死了/在复活中
 	if (g_InvincibleTimer > 0.0f) return;
+	if (Card_TryPreventPlayerHit()) return; // 因为卡片能力防住了死亡
+	Sfx_Play(kSfxPlayerDie);
 
 	g_State = kStateDying;
 	g_StateTimer = 0.0f;
@@ -543,5 +617,18 @@ bool GamePlayer_IsBombing() { return g_BombTimer > 0.0f; }
 bool GamePlayer_IsGameOver() { return g_GameOver; }
 int  GamePlayer_GetLives() { return g_Lives; }
 int  GamePlayer_GetBombs() { return g_Bombs; }
-void GamePlayer_AddLife(int n) { g_Lives += n; }
+
+void GamePlayer_AddLife(int n) { 
+	if (Card_Has(kCardYasha)) return; 
+	// 夜叉形态禁止获得残机
+	g_Lives = std::max(0, g_Lives + n); 
+	// 普通状态也不允许减成负数
+}
+
 void GamePlayer_AddBomb(int n) { g_Bombs += n; }
+
+bool GamePlayer_CurrentBombKeepsCapture()
+{
+	return GamePlayer_IsBombing() && g_CurrentBombIsFree;
+	// Bomb 结束后自动返回 false
+}

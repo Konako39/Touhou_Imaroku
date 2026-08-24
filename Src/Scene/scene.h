@@ -1,19 +1,8 @@
 #pragma once
 
-//=============================================================================
+//=========================================================
 // scene.h —— 场景管理（标题 / 游戏 / 暂停 之间切换）
-//
-// 谁调用：
-//   Application_Initialize → Scene_Initialize
-//   Application_Update     → Scene_Change + Scene_Update
-//   Application_Draw       → Scene_Draw
-//   Application_Finalize   → Scene_Finalize
-//
-// 游戏内怎么切场景：
-//   任意地方调用 Scene_SetNextScene(kGame)
-//   下一帧开头 Scene_Change() 会 Finalize 旧场景再 Initialize 新场景
-//=============================================================================
-
+//=========================================================
 void Scene_Initialize();
 void Scene_Finalize();
 void Scene_Update(float delta_time);
@@ -25,7 +14,8 @@ enum Scene
 	kTitle,   // 标题画面
 	kGame,    // 正式玩的场景
 	kResult,  // 结果画面
-	kPause    // 暂停画面
+	kPause,    // 暂停画面
+	kCg,
 };
 
 // 登记“下一帧要切到哪个场景”（不会立刻切，等 Scene_Change）

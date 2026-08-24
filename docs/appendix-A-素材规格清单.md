@@ -6,6 +6,7 @@
 
 上个项目立绘、贴图是米雅生成的。这次由主人准备美术素材；
 第 5 章使用的 **`Shot_01.png` / `Shot_02.png` 已经到位**，道具和敌弹不再需要占位色块。
+第 24～31 章使用的 **17 张像素卡面与 `card_item.png` 也已经到位**，无需再画占位卡。
 
 所以这份清单，是主人（或者主人约的画师、找的素材站）**自己找素材时的规格书**。
 米雅在这儿的角色，是把每张图、每个声音的**规格**给主人列清楚，免得主人找回来尺寸/格式不对。
@@ -37,6 +38,10 @@
 | Title.png | 1536×1024 | 第 18 章按宽高比裁切并缓慢平移，不直接拉伸变形 |
 | Pause.png | 1536×1024 | 旧 `pause.cpp` 的背景；当前实际暂停 UI 在 `game.cpp` |
 | BoomFX.png | 896×576 | 14 列 × 9 行、单格 64×64；第 17 章先播放第 0 行 14 帧 |
+| card/card_*.png | 17 张、统一 512×768 | 第 25 章随机三选一时按 `CardId` 调用；像素风竖卡、无内嵌文字 |
+| card/card_item.png | 透明方形 PNG | 第 24 章由指定 BOSS 掉落，显示为 54×54；拾取后增加一次抽卡机会 |
+| Player/orb_red.png | 64×64 透明 PNG | `Shot_01.png` 的红色阴阳玉裁片；作为僚机持续自转 |
+| Player/orb_blue.png | 64×64 透明 PNG | `Shot_01.png` 的蓝色阴阳玉裁片；结界卡围绕玩家公转并自转 |
 
 > **米雅特别提醒：`white.png` 是全书的贴身法宝**（第 1 章的白图染色大法）。
 > 判定点、血条、对话框、画框、压暗层、Bomb 闪白 —— 全靠它。**删了半本教程都跑不了喵。**
@@ -58,8 +63,31 @@
 | Enemy/mid_neutral/left/right.png | 三张同尺寸透明 PNG | 中型怪飞行状态（第 22 章） | 与杂鱼体型可区分 |
 | Character/BossN/boss_neutral/left/right.png | 每位 BOSS 三张 | BOSS 战斗状态（第 22 章） | 允许非方形，绘制时保持源图比例 |
 | Character/BossN/cutin.png | 建议约 1024×1536 | 符卡切换立绘（第 21 章） | 右侧渐入/停留/退出，透明背景 |
-| Option.png | 32×32 或 4帧横排 | 自机僚机（第 14 章） | 中心对齐；高速展开、低速收拢时轮廓清楚 |
 | bullet_warning.png（可选） | 4帧横排 | 变向/启动前预告（第 15 章） | 0.35~0.6秒闪亮或膨胀，不能只靠颜色 |
+
+### 卡片素材固定映射（第 24～31 章）
+
+| CardId | 文件 |
+|---|---|
+| `kCardHoming` | `card/card_homing.png` |
+| `kCardBarrier` | `card/card_barrier.png` |
+| `kCardFreeBomb` | `card/card_free_bomb.png` |
+| `kCardMagicShield` | `card/card_magic_shield.png` |
+| `kCardDanmakuEnergy` | `card/card_danmaku_energy.png` |
+| `kCardMindsEye` | `card/card_minds_eye.png` |
+| `kCardFocusPower` | `card/card_focus_power.png` |
+| `kCardSpellEnergy` | `card/card_spell_energy.png` |
+| `kCardCloseMagician` | `card/card_close_magician.png` |
+| `kCardLuckyBalloon` | `card/card_lucky_balloon.png` |
+| `kCardTimeStop` | `card/card_time_stop.png` |
+| `kCardMiniHakkero` | `card/card_mini_hakkero.png` |
+| `kCardWrongAnswer` | `card/card_wrong_answer.png` |
+| `kCardLuckyCharm` | `card/card_lucky_charm.png` |
+| `kCardShuttle` | `card/card_shuttle.png` |
+| `kCardYasha` | `card/card_yasha.png` |
+| `kCardSuperBomb` | `card/card_super_bomb.png` |
+
+17 张卡面的画布、边框与像素密度已经统一。替换其中一张时仍要保持 **512×768、2:3、正面视角、无文字**；日文名称由游戏 Font 绘制，不能烧进 PNG。
 
 ### 立绘差分的偷懒技巧
 
@@ -76,7 +104,7 @@
 
 ---
 
-## 二、声音（`Assets/Sounds/`，全部 WAV / PCM 16bit）
+## 二、声音（`Assets/Sounds/`，现有引擎支持 WAV 与 MP3）
 
 | 文件 | 时长建议 | 风格 |
 |------|----------|------|
@@ -91,6 +119,8 @@
 | se_graze.wav | <0.1s | 金属薄叮（密集连响要好听）|
 | se_spell.wav | ~0.8s | 仪式感（钟声/刀鸣）|
 | se_ok.wav | <0.2s | 菜单确认 |
+| P.mp3 | 现有素材 | 第 29 章迷你八卦炉启动，只在按 C 的第一帧播放一次 |
+| breaking.mp3 | 现有素材 | 第 29 章护盾破碎与可见清弹；持续清弹期间不能逐帧重播 |
 
 > **米雅的音量心法**（第 12 章）：**音量 ∝ 重要性 ÷ 频率。**
 > 高频的射击声要轻，重要的被弹声要痛。这张表的「风格」列已经暗示了这一点喵。

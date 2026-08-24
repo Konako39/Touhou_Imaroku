@@ -18,6 +18,7 @@ void Direct3D_DrawBegin();           // 每帧清屏并绑定渲染目标
 void Direct3D_Present();             // 翻页显示到窗口
 
 // 游戏画面分辨率（创建窗口、正交投影都用这两个）
+// 逻辑分辨率，窗口可以缩放，但游戏内坐标不变
 static const int SCREEN_WIDTH = 1920;
 static const int SCREEN_HEIGHT = 1080;
 

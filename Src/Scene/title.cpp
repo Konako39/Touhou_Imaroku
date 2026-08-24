@@ -16,6 +16,7 @@
 #include <algorithm> 
 #include <cmath> 
 #include <cwchar> 
+#include "cg_scene.h"
 
 using namespace DirectX; 
 
@@ -27,6 +28,7 @@ namespace {
 	};
 	int g_TitleTexture{ TEXTURE_INVALID_ID };
 	int g_WhiteTexture{ TEXTURE_INVALID_ID }; 
+	int g_TitleLogoTexture{ TEXTURE_INVALID_ID };
 	TitlePage g_Page{ kTitleMain }; // 进入标题默认显示主菜单
 	int g_MainCursor{ 0 };          // 主菜单当前行
 	int g_OptionsCursor{ 0 };       // Options 当前行
@@ -126,6 +128,7 @@ void Title_Initialize()
 {
 	g_TitleTexture = Texture_Load(L"Assets/Images/Title.png");
 	g_WhiteTexture = Texture_Load(L"Assets/Images/White.png");
+	g_TitleLogoTexture = Texture_Load(L"Assets/Images/logo.png");
 
 	g_Page = kTitleMain; // 进入的时候默认title
 	g_MainCursor = 0;	 // 默认选中第一个
@@ -141,8 +144,10 @@ void Title_Finalize()
 	// 离开标题场景时把图释放掉，避免占显存
 	Texture_Release(g_TitleTexture);
 	Texture_Release(g_WhiteTexture);
+	Texture_Release(g_TitleLogoTexture);
 	g_TitleTexture = TEXTURE_INVALID_ID;
 	g_WhiteTexture = TEXTURE_INVALID_ID;
+	g_TitleLogoTexture = TEXTURE_INVALID_ID;
 }
 
 void Title_Update(float delta_time)
@@ -168,8 +173,8 @@ void Title_Update(float delta_time)
 
 		if (g_MainCursor == 0) { // GAME START
 			Sfx_Play(kSfxOk); 
-			Game_RequestNewRun();
-			Scene_SetNextScene(kGame);
+			Cg_Request(kCgOpening);
+			Scene_SetNextScene(kCg);
 		}
 		else if (g_MainCursor == 1) {  // OPTIONS
 			g_Page = kTitleOptions; 
@@ -278,9 +283,17 @@ void Title_Draw()
 
 	const float title_float =sinf(g_TitleTime * 1.3f) * 6.0f;
 	//标题文字上下浮动
-	Font_Draw( 
-		L"GAME TITLE",170.0f, 170.0f + title_float,72.0f,
-		XMFLOAT4{ 1.0f, 0.96f, 1.0f, 0.96f });
+	//Font_Draw( 
+	//	L"GAME TITLE",170.0f, 170.0f + title_float,72.0f,
+	//	XMFLOAT4{ 1.0f, 0.96f, 1.0f, 0.96f });
+
+	Sprite_Draw(
+		g_TitleLogoTexture,
+		150.0f, 170.0f,
+		920, 300, 
+		XMFLOAT4{ 1.0f, 1.0f, 1.0f, 1.0f }
+	);
+
 	//标题文字
 
 	//Panel

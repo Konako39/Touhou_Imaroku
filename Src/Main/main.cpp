@@ -1,17 +1,5 @@
 //=============================================================================
 // main.cpp —— 程序入口（Windows 从这里开始跑）
-//
-// 调用关系总览：
-//   WinMain
-//     ├─ 创建游戏窗口
-//     ├─ Application_Initialize  …… 初始化 Direct3D / 输入 / 场景等
-//     ├─ 主循环（没有消息就推进游戏）
-//     │     ├─ Application_Update …… 逻辑更新（键盘、场景、敌人…）
-//     │     └─ Application_Draw   …… 画面绘制
-//     └─ Application_Finalize    …… 退出时释放资源
-//
-//   WndProc（窗口过程）
-//     └─ 收到按键/鼠标消息时转给 Keyboard / Mouse 模块
 //=============================================================================
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
@@ -24,7 +12,8 @@
 
 // 窗口类名字、标题栏文字（给 Windows 注册窗口用）
 static constexpr char WINDOW_CLASS[] = "SampleGameWindow";
-static constexpr char TITLE[] = "Sample";
+static constexpr char TITLE[] = "Touhou Imaroku";
+
 
 // 提前声明：WndProc 在文件后面定义，CreateWindow 需要先知道函数地址
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);

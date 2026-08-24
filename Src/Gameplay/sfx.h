@@ -14,6 +14,8 @@ enum SfxId
 	kSfxGraze,       // 擦弹
 	kSfxSpell,       // 符卡宣言
 	kSfxOk,          // 对话推进/确认
+	kSfxHakkero,     // P.mp3 玩家启动八卦炉魔炮
+	kSfxBreak,       // breaking.mp3 护盾破碎与可见清弹
 	kSfxIdMax
 };
 

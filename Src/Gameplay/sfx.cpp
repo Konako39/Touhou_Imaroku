@@ -13,6 +13,8 @@ void Sfx_LoadAll()
 	g_Ids[kSfxGraze] = Sound_LoadSE(L"Assets/Sounds/se_graze.wav");
 	g_Ids[kSfxSpell] = Sound_LoadSE(L"Assets/Sounds/se_spell.wav");
 	g_Ids[kSfxOk] = Sound_LoadSE(L"Assets/Sounds/se_ok.wav");
+	g_Ids[kSfxHakkero] = Sound_LoadSE(L"Assets/Sounds/se_Hakkero.wav");
+	g_Ids[kSfxBreak] = Sound_LoadSE(L"Assets/Sounds/se_breaking.wav");
 }
 
 void Sfx_Play(SfxId id, float volume)

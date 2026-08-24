@@ -13,6 +13,8 @@
 #include <algorithm> 
 #include <DirectXMath.h>
 #include "pattern.h"
+#include "../Gameplay/fight_pose.h" 
+#include "card_system.h"
 using namespace DirectX;
 
 static constexpr float kPi{ 3.14159265f };
@@ -21,15 +23,36 @@ static constexpr float kDeg2Rad{ kPi / 180.0f };
 // 体型模板
 struct KindInfo
 {
-	int   textureId;
+	int textureId[kFlightPoseMax];
 	float size;      // 显示宽高
 	float radius;    // 碰撞半径
 	float speed;     // 基础移速（像素/秒）
 	int   score;     // 击破得分
 };
 static KindInfo g_Kind[kEnemyKindMax]{
-	{ TEXTURE_INVALID_ID, 72.0f, 26.0f, 180.0f,  100 },   // 杂鱼
-	{ TEXTURE_INVALID_ID, 96.0f, 36.0f, 130.0f, 1000 },   // 中型怪
+	{
+		{ TEXTURE_INVALID_ID, TEXTURE_INVALID_ID, TEXTURE_INVALID_ID }, // 杂鱼三图
+		72.0f, 26.0f, 180.0f, 100
+		// 尺寸、判定、速度、HP
+	},
+	{	// 中型怪三图
+		{ TEXTURE_INVALID_ID, TEXTURE_INVALID_ID, TEXTURE_INVALID_ID }, 
+		96.0f, 36.0f, 130.0f, 1000
+	},
+};
+
+static const wchar_t* kEnemyTextureFiles
+[kEnemyKindMax][kFlightPoseMax]{
+{
+	L"Assets/Images/Enemy/zako_neutral.png",
+	L"Assets/Images/Enemy/zako_left.png",
+	L"Assets/Images/Enemy/zako_right.png",
+},
+{
+	L"Assets/Images/Enemy/mid_neutral.png",
+	L"Assets/Images/Enemy/mid_left.png",
+	L"Assets/Images/Enemy/mid_right.png",
+},
 };
 
 struct Enemy
@@ -39,6 +62,9 @@ struct Enemy
 	EnemyShot shot{};
 	float x{}, y{};       // 【中心】坐标（本章起敌人也统一用中心！第 1 章的账还了）
 	float base_x{};       // 蛇行/悬停的基准 X（名字终于对了）
+	FlightPose pose{ kFlightNeutral }; // 当前显示哪一张静态图
+	float previous_x{};        // 上一帧 X，用于计算下一帧敌人是朝哪边
+
 	float age{};          // 出生以来的秒数 —— 【驱动一切行为】
 	float fire_timer{};
 	int hp{};
@@ -53,17 +79,23 @@ static int g_Count{};
 
 void GameEnemy_Initialize()
 {
-	g_Kind[kEnemyZako].textureId = Texture_Load(L"Assets/Images/Enemy.png");
-	g_Kind[kEnemyMid].textureId = Texture_Load(L"Assets/Images/Enemy.png");
-	//新素材改这里
+	for (int kind = 0; kind < kEnemyKindMax; ++kind) {
+		for (int pose = 0; pose < kFlightPoseMax; ++pose) {
+			g_Kind[kind].textureId[pose] =
+				Texture_Load(kEnemyTextureFiles[kind][pose]);
+		}
+	}
 	g_Count = 0;
+
 }
 
 void GameEnemy_Finalize()
 {
-	for (int i = 0; i < kEnemyKindMax; ++i) {   // 哨兵枚举值当循环边界
-		Texture_Release(g_Kind[i].textureId);
-		g_Kind[i].textureId = TEXTURE_INVALID_ID;
+	for (int kind = 0; kind < kEnemyKindMax; ++kind) {
+		for (int pose = 0; pose < kFlightPoseMax; ++pose) {
+			Texture_Release(g_Kind[kind].textureId[pose]);
+			g_Kind[kind].textureId[pose] = TEXTURE_INVALID_ID;
+		}
 	}
 	g_Count = 0;
 }
@@ -82,6 +114,8 @@ void GameEnemy_Create(const EnemySpawnDesc& desc)
 	e.y = PLAYFIELD_TOP - g_Kind[desc.kind].size;   // 从上边界外探入 飞进来的感觉
 
 	e.base_x = e.x;          // 记住基准 X，蛇行和悬停以它为中心线
+	e.pose = kFlightNeutral; // 新敌人从普通状态开始
+	e.previous_x = e.x;      // 首帧位移从出生位置计算
 	e.age = 0.0f;            
 	e.fire_timer = 0.8f;     // 进场 0.8 秒后才开火
 	e.hp = desc.hp;
@@ -252,6 +286,21 @@ void GameEnemy_Update(float delta_time)
 		Enemy& e = g_Enemies[i];
 		e.age += delta_time;
 		UpdateMove(e, delta_time);
+
+		const float moved_x = e.x - e.previous_x;
+		// 根据上一帧的 X 位移量决定下一帧显示哪张图
+		if (moved_x < -0.25f) {
+			e.pose = kFlightLeft; 
+		}
+		else if (moved_x > 0.25f) {
+			e.pose = kFlightRight; 
+		}
+		else {
+			e.pose = kFlightNeutral; 
+		}
+		e.previous_x = e.x;
+		// 保存给下一帧比较
+
 		UpdateShot(e, delta_time);
 
 		// ---- 出界标记----
@@ -281,7 +330,7 @@ void GameEnemy_Draw()
 	for (int i = 0; i < g_Count; ++i) {
 		const Enemy& e = g_Enemies[i];
 		const float s = g_Kind[e.kind].size;
-		Sprite_Draw(g_Kind[e.kind].textureId,
+		Sprite_Draw(g_Kind[e.kind].textureId[e.pose],
 			e.x - s * 0.5f, e.y - s * 0.5f, s, s);   // 中心 → 左上角
 	}
 }

@@ -8,6 +8,8 @@
 #include <cmath>
 #include <cstdlib>
 #include "sfx.h"
+#include "card_system.h"
+#include <algorithm>
 
 using namespace DirectX;
 
@@ -18,12 +20,16 @@ struct Item
 	float vy{};			//重力 垂直速度
 	float vx{};			//水平速度 出生 爆发出去的时候给一次
 	bool magnet{};		//进入飞向自机状态
+	bool force_magnet{};   // 清弹点不依赖回收线，等待结束后必定吸取
+	float magnet_delay{};  // 大于 0 时停在原位置，倒计时结束后才开始磁吸
 };
 
-static constexpr int kItemMax{ 256 };
+static constexpr int kItemMax{ 4096 + 256 };
+// 这里4096是弹幕转化为奖励的上限 后面用于道具
 static Item g_Items[kItemMax]{};
 static int g_Count{};
 static int g_TexItemId{ TEXTURE_INVALID_ID };
+static int g_TexCardItem{ TEXTURE_INVALID_ID };
 
 static constexpr float kGravity{ 600.0f };		//重力
 static constexpr float kFallMax{ 250.0f };		//最大掉落速度
@@ -44,15 +50,19 @@ static const ItemVisual kVisual[kItemTypeMax]{
 	{ 30.0f,   0, 0, 128, 128 },  // 得分点：蓝色图标
 	{ 34.0f, 256, 0, 128, 128 },  // Bomb：绿色图标
 	{ 34.0f, 384, 0, 128, 128 },  // 1up：紫色图标
+	{ 54.0f, 0, 0, 0, 0 },         // Card：卡面图标
 };
 
 void GameItem_Initialize() {
 	g_TexItemId = Texture_Load(L"Assets/Images/Danmaku/Shot_02.png");
+	g_TexCardItem = Texture_Load(L"Assets/Images/card/card_item.png");
 	g_Count = 0;
 }
 
 void GameItem_Finalize() {
 	Texture_Release(g_TexItemId);
+	Texture_Release(g_TexCardItem);
+	g_TexCardItem = TEXTURE_INVALID_ID;
 	g_TexItemId = TEXTURE_INVALID_ID;
 	g_Count = 0;
 }
@@ -68,6 +78,8 @@ void GameItem_Create(ItemType type, float x, float y)
 	it.vy = kJumpVy;
 	it.vx = 0.0f;
 	it.magnet = false;
+	it.force_magnet = false;
+	it.magnet_delay = 0.0f;
 }
 
 void GameItem_CreateScatter(ItemType type, float x, float y, int count) {
@@ -82,6 +94,22 @@ void GameItem_CreateScatter(ItemType type, float x, float y, int count) {
 	}
 }
 
+void GameItem_CreateClearPoint(float x, float y, float delay)
+{
+	if (g_Count >= kItemMax) {
+		Score_Add(1000); 
+		// 极端情况，计数超过最大值的情况下直接结算
+		return;
+	}
+
+	GameItem_Create(kItemPoint, x, y); // 继续复用蓝色得分点与原收集奖励
+	Item& it = g_Items[g_Count - 1];
+	it.vx = 0.0f;
+	it.vy = 0.0f;
+	it.force_magnet = true;
+	it.magnet_delay = std::max(0.0f, delay);
+}
+
 //----------入手结算 奖励发放------------
 static void Collect(const Item& it) {
 	Sfx_Play(kSfxItem, 0.4f);
@@ -91,25 +119,44 @@ static void Collect(const Item& it) {
 	case kItemPoint:      Score_Add(1000);                          break;
 	case kItemBomb:       GamePlayer_AddBomb(1);                     break;
 	case kItemLife:       GamePlayer_AddLife(1);                     break;
+	case kItemCard:		  Card_AddPending(1); Score_Add(5000); break;
 	default: break;      //加了新类型忘了写case也至少不会崩
 	}
 }
 
 void GameItem_Update(float delta_time) {
 	const XMFLOAT2 pc = GamePlayer_GetCenter();
-	const bool poc = GamePlayer_IsAlive() && (pc.y < kPocY);
+
+	//---- 磁吸卡片判定 ----
+	const bool global_collect = Card_Has(kCardLuckyBalloon); 
+	// 卡片相当于把回收线拉到最下方
+	const bool poc = GamePlayer_IsAlive() && (global_collect || pc.y < kPocY);
 
 	//移动
 	for (int i = 0;i < g_Count;++i) {
 		Item& it = g_Items[i];
 
 		//---是否被玩家吸入---
+
 		const float dx = pc.x - it.x;//道具指向自机
 		const float dy = pc.y - it.y;
 		const float dist = sqrtf(dx * dx + dy * dy);
 		if (GamePlayer_IsAlive() && (poc || dist < kMagnetRange)) {
 			it.magnet = true;        //被吸模式
 		}
+
+		const bool card_item = it.type == kItemCard;
+		// 卡片掉落物不要求玩家越过 POC 线 一旦有卡片道具就吸收
+		if (GamePlayer_IsAlive() && (card_item || poc || dist < kMagnetRange)) {
+			it.magnet = true;
+		}
+
+		if (it.force_magnet && it.magnet_delay > 0.0f) {
+			it.magnet_delay = std::max(0.0f, it.magnet_delay - delta_time);
+			continue; // 停在敌弹原位置，先让玩家看见 弹变成点
+		}
+		if (it.force_magnet) it.magnet = true; // 延迟结束后无条件飞向玩家
+
 		if (it.magnet && GamePlayer_IsAlive()) {
 			if (dist > 1.0f) {//>1.0很重要，距离太近就不要算了，不然可能会/0然后爆炸
 				it.x += dx / dist * kMagnetSpeed * delta_time;
@@ -151,10 +198,18 @@ void GameItem_Draw() {
 		const Item& it = g_Items[i];
 		const ItemVisual& v = kVisual[it.type];	
 		//拿到尺寸和图集坐标
+
+		if (it.type == kItemCard) {
+		Sprite_Draw(g_TexCardItem,
+				it.x - v.size * 0.5f, it.y - v.size * 0.5f,
+				v.size, v.size);
+		}
+		else{
 		Sprite_Draw(g_TexItemId,
 			it.x - v.size * 0.5f, it.y - v.size * 0.5f,   // 中心 → 左上角
 			v.size, v.size,                                // 画到屏幕的大小
 			v.tx, v.ty, v.tw, v.th);                      // 只从 Shot_02 裁这一格
+		}
 	}
 
 

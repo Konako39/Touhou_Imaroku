@@ -84,8 +84,10 @@
     <ClCompile Include="Src\Core\font.cpp" />
     <ClCompile Include="Src\Core\sound.cpp" />
     <ClCompile Include="Src\Gameplay\boss.cpp" />
+    <ClCompile Include="Src\Gameplay\card_system.cpp" />
     <ClCompile Include="Src\Gameplay\danmaku.cpp" />
     <ClCompile Include="Src\Gameplay\dialogue.cpp" />
+    <ClCompile Include="Src\Gameplay\fight_pose.cpp" />
     <ClCompile Include="Src\Gameplay\item.cpp" />
     <ClCompile Include="Src\Gameplay\pattern.cpp" />
     <ClCompile Include="Src\Gameplay\score.cpp" />
@@ -108,6 +110,7 @@
     <ClCompile Include="Src\Collision\collision.cpp" />
     <ClCompile Include="Src\Collision\DEBUG.cpp" />
     <ClCompile Include="Src\Scene\background.cpp" />
+    <ClCompile Include="Src\Scene\cg_scene.cpp" />
     <ClCompile Include="Src\Scene\result.cpp" />
     <ClCompile Include="Src\Scene\scene.cpp" />
     <ClCompile Include="Src\Scene\stage.cpp" />
@@ -127,8 +130,10 @@
     <ClInclude Include="Src\Core\font.h" />
     <ClInclude Include="Src\Core\sound.h" />
     <ClInclude Include="Src\Gameplay\boss.h" />
+    <ClInclude Include="Src\Gameplay\card_system.h" />
     <ClInclude Include="Src\Gameplay\danmaku.h" />
     <ClInclude Include="Src\Gameplay\dialogue.h" />
+    <ClInclude Include="Src\Gameplay\fight_pose.h" />
     <ClInclude Include="Src\Gameplay\item.h" />
     <ClInclude Include="Src\Gameplay\pattern.h" />
     <ClInclude Include="Src\Gameplay\score.h" />
@@ -151,6 +156,7 @@
     <ClInclude Include="Src\Collision\collision.h" />
     <ClInclude Include="Src\Collision\DEBUG.h" />
     <ClInclude Include="Src\Scene\background.h" />
+    <ClInclude Include="Src\Scene\cg_scene.h" />
     <ClInclude Include="Src\Scene\result.h" />
     <ClInclude Include="Src\Scene\scene.h" />
     <ClInclude Include="Src\Scene\stage.h" />
@@ -199,6 +205,16 @@
     <None Include="docs\21-BOSS符卡立绘.md" />
     <None Include="docs\22-角色飞行状态图.md" />
     <None Include="docs\23-可选云端排行榜.md" />
+    <None Include="docs\24-卡片系统的地基.md" />
+    <None Include="docs\25-三选一的卡片桌.md" />
+    <None Include="docs\26-三个轻量能力.md" />
+    <None Include="docs\27-伤害结算只有一个出口.md" />
+    <None Include="docs\28-防御与Bomb管线.md" />
+    <None Include="docs\29-擦弹能量回路.md" />
+    <None Include="docs\30-被击之前的最后裁决.md" />
+    <None Include="docs\31-卡片系统总验收.md" />
+    <None Include="docs\32-重铸迷你八卦炉.md" />
+    <None Include="docs\35-开场与结局CG.md" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>
