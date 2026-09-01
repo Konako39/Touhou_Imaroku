@@ -30,4 +30,4 @@ void GameItem_Create(ItemType type, float x, float y);
 void GameItem_CreateScatter(ItemType type, float x,float y, int count);
 
 // 清弹点
-void GameItem_CreateClearPoint(float x, float y, float delay);
+void GameItem_CreateClearPoint(float x, float y, float delay, int score_units = 1);

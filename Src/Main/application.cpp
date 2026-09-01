@@ -15,6 +15,24 @@
 #include "sfx.h"
 #include "transition.h"
 #include "settings.h"
+#include <algorithm>
+
+// 启动开屏只叠在现有场景之上，不新增场景或转场状态。
+static int g_OpeningTexture{ TEXTURE_INVALID_ID };
+static int g_OpeningWhiteTexture{ TEXTURE_INVALID_ID };
+static float g_OpeningElapsed{};
+static float g_OpeningRestoreVolume{ 1.0f };
+static bool g_OpeningActive{};
+static bool g_OpeningVolumeRestored{};
+
+static constexpr float kOpeningFadeInSeconds{ 0.60f };
+static constexpr float kOpeningHoldSeconds{ 3.00f };
+static constexpr float kOpeningFadeOutSeconds{ 0.60f };
+static constexpr float kOpeningBlackFadeSeconds{ 0.80f };
+static constexpr float kOpeningImageEnd{
+	kOpeningFadeInSeconds + kOpeningHoldSeconds + kOpeningFadeOutSeconds };
+static constexpr float kOpeningTotalSeconds{
+	kOpeningImageEnd + kOpeningBlackFadeSeconds };
 
 //-----------------------------------------------------------------------------
 // 启动时只做一次：按依赖顺序初始化
@@ -59,6 +77,14 @@ bool Application_Initialize(HWND hWnd)
 	// 启动时立刻应用保存值
 	Sound_SetMasterVolume(Settings_Get().master_volume); 
 
+	g_OpeningTexture = Texture_Load(L"Assets/Images/opening.png");
+	g_OpeningWhiteTexture = Texture_Load(L"Assets/Images/white.png");
+	g_OpeningElapsed = 0.0f;
+	g_OpeningRestoreVolume = Settings_Get().master_volume;
+	g_OpeningActive = true;
+	g_OpeningVolumeRestored = false;
+	Sound_SetMasterVolume(0.0f);
+
 	//某个音效加载失败的话也启动
 	//毕竟到这里了的话XAudio2 也成功了
 	Sfx_LoadAll();
@@ -84,11 +110,16 @@ void Application_Finalize()
 
 	Scene_Finalize();
 	Transition_Finalize(); //早于 Sprite_Finalize()/Texture_Finalize();
+	Texture_Release(g_OpeningTexture);
+	Texture_Release(g_OpeningWhiteTexture);
+	g_OpeningTexture = TEXTURE_INVALID_ID;
+	g_OpeningWhiteTexture = TEXTURE_INVALID_ID;
 	Font_Finalize();
 	FlipAnimation_Finalize();
 	Sprite_Finalize();
 	Texture_Finalize();
 	Shader_Finalize();
+	InputMouse_Finalize();
 	Direct3D_Finalize();
 	Sound_Finalize();
 }
@@ -101,6 +132,23 @@ void Application_Update(float delta_time)
 	// 输入模块仍要更新 一直更新
 	InputKeyboard_Update(delta_time);
 	InputMouse_Update(); 
+
+	if (g_OpeningActive) {
+		g_OpeningElapsed += delta_time;
+		if (!g_OpeningVolumeRestored
+			&& g_OpeningElapsed >= kOpeningImageEnd) {
+			Sound_SetMasterVolume(g_OpeningRestoreVolume);
+			g_OpeningVolumeRestored = true;
+		}
+		if (g_OpeningElapsed < kOpeningTotalSeconds) {
+			return;
+		}
+		g_OpeningActive = false;
+		if (!g_OpeningVolumeRestored) {
+			Sound_SetMasterVolume(g_OpeningRestoreVolume);
+			g_OpeningVolumeRestored = true;
+		}
+	}
 
 	// 转场始终计时；到全黑时会执行登记的回调。
 	Transition_Update(delta_time); 
@@ -124,6 +172,44 @@ void Application_Draw()
 	Scene_Draw();
 	//黑屏转场
 	Transition_Draw();
+
+	if (g_OpeningActive) {
+		float image_alpha = 0.0f;
+		if (g_OpeningElapsed < kOpeningFadeInSeconds) {
+			image_alpha = g_OpeningElapsed / kOpeningFadeInSeconds;
+		}
+		else if (g_OpeningElapsed
+			< kOpeningFadeInSeconds + kOpeningHoldSeconds) {
+			image_alpha = 1.0f;
+		}
+		else if (g_OpeningElapsed < kOpeningImageEnd) {
+			image_alpha = 1.0f
+				- (g_OpeningElapsed - kOpeningFadeInSeconds - kOpeningHoldSeconds)
+				/ kOpeningFadeOutSeconds;
+		}
+
+		float black_alpha = 1.0f;
+		if (g_OpeningElapsed >= kOpeningImageEnd) {
+			black_alpha = 1.0f
+				- (g_OpeningElapsed - kOpeningImageEnd)
+				/ kOpeningBlackFadeSeconds;
+		}
+		image_alpha = std::clamp(image_alpha, 0.0f, 1.0f);
+		black_alpha = std::clamp(black_alpha, 0.0f, 1.0f);
+
+		Sprite_Draw(
+			g_OpeningWhiteTexture,
+			0.0f, 0.0f,
+			static_cast<float>(SCREEN_WIDTH),
+			static_cast<float>(SCREEN_HEIGHT),
+			DirectX::XMFLOAT4{ 0.0f, 0.0f, 0.0f, black_alpha });
+		Sprite_Draw(
+			g_OpeningTexture,
+			0.0f, 0.0f,
+			static_cast<float>(SCREEN_WIDTH),
+			static_cast<float>(SCREEN_HEIGHT),
+			DirectX::XMFLOAT4{ 1.0f, 1.0f, 1.0f, image_alpha });
+	}
 	// 把后台画布翻到屏幕上显示
 	Direct3D_Present();
 }

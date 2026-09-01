@@ -1,10 +1,38 @@
 china epic music
 Music by Tunetank Pixabay
 
-bgm_stage1
+bgm_stage1_boss
 嘆きのダークローズ
--EigHt
-https://www.youtube.com/channel/UCN7PqlXD9c5owpmZtrspVsw
+EigHt
 
 bgm_title
-失楽園 -EigHt
+失楽園
+EigHt
+
+bgm_stage1_Road
+光剣とアリス
+EigHt
+
+bgm_stage2_Road
+剣舞双乱
+EigHt
+
+bgm_stage2_Boss
+Misfortune"PUPPET SHOW"
+EigHt
+
+bgm_stage3_Road
+不幸な人形劇
+EigHt
+
+bgm_stage3_Boss
+輪廻転生
+EigHt
+
+bgm_stage4_Road
+デルフィニウムの雫
+EigHt
+
+bgm_stage4_Boss
+infinite;0
+EigHt

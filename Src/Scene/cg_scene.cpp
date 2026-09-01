@@ -52,10 +52,37 @@ static const DialogueLine kOpeningLines[]{
 };
 
 static const DialogueLine kEndingLines[]{
-	{ kSideLeft, 0, L"博麗霊夢", L"長い夜も、これでおしまい。" },
-	{ kSideLeft, 0, L"博麗霊夢", L"朝になったら、お茶でも淹れましょう。",
+	// ending_01：混沌の温床が霊夢の掃射を受けて破砕する。
+	{ kSideLeft, 0, nullptr,
+		L"霊夢の容赦ない掃射を受け、混沌の温床は当然のように爆発した。",
+		L"Assets/Images/CG/ending_01.png" },
+	{ kSideRight, 0, L"混沌の三人組", L"うわあああああん！" },
+
+	// ending_02：大泣きするEMO、呆れるAotsuki、倒れて目を回すTsuzuruki。
+	{ kSideRight, 0, L"混沌の三人組", L"せっかく直したのに、これからどうすればいいの……。",
 		L"Assets/Images/CG/ending_02.png" },
-	{ kSideLeft, 0, L"博麗霊夢", L"……次の異変までは、少し休ませてほしいわね。" },
+	{ kSideLeft, 0, nullptr, L"三人は、混沌悪魔と呼ばれる種族だった。" },
+	{ kSideLeft, 0, nullptr, L"混沌を源とし、混沌より生まれた者たち。" },
+	{ kSideLeft, 0, nullptr, L"だが、忘れ去られた末に、その種族は三人だけになっていた。" },
+	{ kSideLeft, 0, nullptr, L"混沌の温床を作ったのは、新たな悪魔を育てるためだった。" },
+	{ kSideLeft, 0, nullptr, L"しかし、そのせいで幻想郷は酷暑に見舞われた。" },
+	{ kSideLeft, 0, nullptr, L"そして、余分なエネルギーまで外へ漏れ出してしまった。" },
+	{ kSideLeft, 0, nullptr, L"温床が破壊されると同時に、酷暑も当然のように消え去った。" },
+	{ kSideLeft, 0, nullptr, L"カードの力も消えた。" },
+	{ kSideLeft, 0, nullptr, L"それでも、残暑はまだまだ終わりそうになかった。" },
+
+	// ending_03：炎天下で力尽きるチルノ。
+	{ kSideLeft, 0, nullptr, L"――そのころ。", L"Assets/Images/CG/ending_03.png" },
+	{ kSideLeft, 0, L"チルノ", L"な……なんで……。" },
+	{ kSideLeft, 0, L"チルノ", L"急に……暑くなってきた……。" },
+
+	// ending_04：博麗神社で霊夢から説教を受ける混沌の三人組。
+	{ kSideLeft, 0, nullptr, L"その後――。", L"Assets/Images/CG/ending_04.png" },
+	{ kSideLeft, 0, nullptr, L"幻想郷の巫女との友好的な話し合いを経て、" },
+	{ kSideLeft, 0, nullptr, L"三人にも、幻想郷で暮らす権利が認められた。" },
+	{ kSideLeft, 0, nullptr, L"ただし、その代わりに同じような物は二度と作らないこと。" },
+	{ kSideLeft, 0, nullptr, L"もっとも、あれは立派な異変だったのだから当然だろう。" },
+	{ kSideLeft, 0, nullptr, L"めでたし、めでたし。" },
 };
 
 static const DialogueScript kOpeningScript{
@@ -138,7 +165,8 @@ void Cg_Update(float delta_time)
 		Scene_SetNextScene(kGame);
 	}
 	else {
-		Scene_SetNextScene(kTitle);
+		// 尾声 CG 播放完毕后再显示最终结算。
+		Scene_SetNextScene(kResult);
 	}
 }
 

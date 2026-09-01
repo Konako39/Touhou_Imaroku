@@ -12,6 +12,7 @@
 #include "scene.h"
 #ifdef _DEBUG
 #include "DEBUG.h"
+#include <Windows.h>
 #endif
 #include "playfield.h"
 #include "textureManager.h"
@@ -31,6 +32,7 @@
 #include "sound.h"
 #include "sfx.h"
 #include "transition.h"
+#include "cg_scene.h"
 #include "settings.h"
 #include "../Hud/music_banner.h"
 #include "card_system.h"
@@ -46,19 +48,63 @@ enum GamePhase {
 	kPhaseBoss, 
 	kPhaseResult, 
 	kPhaseCardSelect, // 卡片三选一
+	kPhaseFinalFade, // 最终 BOSS 爆炸后缓慢淡入黑场
 	kPhaseGameOver };
 
 static GamePhase g_GamePhase{ kPhaseOpening };
 static int g_CurrentStage{ 1 };            // 当前第几关（跨 Initialize 保留）
 static bool g_PendingNewRun{ true };       // 标题按开始时置真
 static long long g_StageBonus{ 0 };        // 本关结算奖励
+static bool g_ContinueFromBoss{ false };   // Game Over 前是否正在打 BOSS
+
+#ifdef _DEBUG
+static bool g_DebugBossPreview{};
+static float g_DebugBossPreviewElapsed{};
+static float g_DebugBossPreviewFreezeTime{ -1.0f };
+static int g_DebugFinalBossPhase{ -1 };
+
+static int DebugBossPreviewPhase()
+{
+	wchar_t value[16]{};
+	const DWORD length = GetEnvironmentVariableW(
+		L"TOUHOU_DEBUG_BOSS_PHASE", value,
+		static_cast<DWORD>(sizeof(value) / sizeof(value[0])));
+	if (length == 0 || length >= sizeof(value) / sizeof(value[0])) return -1;
+	return _wtoi(value);
+}
+
+static int DebugBossPreviewStage()
+{
+	wchar_t value[16]{};
+	const DWORD length = GetEnvironmentVariableW(
+		L"TOUHOU_DEBUG_BOSS_STAGE", value,
+		static_cast<DWORD>(sizeof(value) / sizeof(value[0])));
+	// 保留旧截图流程的默认第三面；需要最终 Boss 时显式传 4。
+	if (length == 0 || length >= sizeof(value) / sizeof(value[0])) return 3;
+	const int stage = _wtoi(value);
+	return stage < 1 ? 1 : (stage > kStageCount ? kStageCount : stage);
+}
+
+static float DebugBossPreviewTime()
+{
+	wchar_t value[32]{};
+	const DWORD length = GetEnvironmentVariableW(
+		L"TOUHOU_DEBUG_BOSS_TIME", value,
+		static_cast<DWORD>(sizeof(value) / sizeof(value[0])));
+	if (length == 0 || length >= sizeof(value) / sizeof(value[0])) return -1.0f;
+	return static_cast<float>(_wtof(value));
+}
+#endif
 
 static bool g_Paused{ false };
 static int g_PauseCursor{ 0 };   // 0=继续 1=回标题
 static float g_PauseAnimTime{ 0.0f };// 动画效果的计时器
+static bool g_BgmPausedForTimeStop{ false }; // 卡片时停也冻结 BGM，避免关卡时间轴脱拍
 
 
 static float g_ClearTimer{ 0.0f };
+static float g_FinalFadeTimer{ 0.0f };
+static constexpr float kFinalFadeSeconds{ 3.0f };
 static int g_PendingStage{ 1 };
 
 
@@ -71,6 +117,7 @@ static int g_PendingStage{ 1 };
 static void SetupStage(int n)
 {
 	g_CurrentStage = n;
+	g_FinalFadeTimer = 0.0f;
 	Card_BeginStage();
 	// 重置“每关一次”这个开关，卡片能力要用
 	const StageInfo* info = StageData_Get(n);
@@ -78,6 +125,7 @@ static void SetupStage(int n)
 
 	// ---- 清战场（清理上一关的残留，斩杀幽影妖）----
 	Danmaku_ClearAll();
+	GameEnemy_ClearAll();
 	Boss_ForceEnd();
 	Dialogue_ForceEnd();
 	Sound_StopBGM();
@@ -86,6 +134,11 @@ static void SetupStage(int n)
 	Background_Finalize();
 	Background_Initialize(info->bg_far, info->bg_near);
 	Background_SetScrollSpeed(info->scroll_far, info->scroll_near);
+	if (n == 3) Background_SetNearTint(0.0f, 0.0f, 0.0f, 0.5f);
+	if (n == 4) {
+		Background_SetFarTint(0.45f, 0.45f, 0.45f, 1.0f);
+		Background_SetNearTint(0.16f, 0.025f, 0.018f, 0.55f);
+	}
 
 	// ---- 开场只负责对话；道中音乐、标题和时刻表稍后一起启动 ----
 	GamePlayer_SetFireEnabled(false);
@@ -106,7 +159,8 @@ static void BeginRoad()
 	MusicBanner_Show(info->road_music.title,
 					 info->road_music.author);
 	Stage_Start(g_CurrentStage);
-	Hud_ShowStageTitle( info->title_no, info->title_name);
+	Hud_ShowStageTitle(info->title_no, info->title_name,
+		Stage_GetTitleDuration());
 	//音乐和时刻表和标题和banner一起出现，对齐
 
 	GamePlayer_SetFireEnabled(true);
@@ -120,6 +174,49 @@ static void ApplyPendingStage()
 	SetupStage(g_PendingStage);
 	// 全黑时读取已登记的关卡号
 }
+
+#ifdef _DEBUG
+static void DebugStartFinalBossPhase(int phase)
+{
+	phase = phase < 0 ? 0 : (phase > 5 ? 5 : phase);
+	g_DebugFinalBossPhase = phase;
+	// F10–F12 是构图/节奏预览入口：复用截图模式的免碰撞路径，
+	// 这样可停在原地检查终符后半段；正式流程不受影响。
+	g_DebugBossPreview = true;
+	g_DebugBossPreviewElapsed = 0.0f;
+	g_DebugBossPreviewFreezeTime = -1.0f;
+	g_CurrentStage = 4;
+	SetupStage(g_CurrentStage);
+	// 热切换符卡也要从可操作状态复位；否则在 Game Over 后切卡会立刻
+	// 被残留的死亡状态再次判定为 Game Over，无法连续验收六张符卡。
+	GamePlayer_ContinueRun();
+	Dialogue_ForceEnd();
+	const StageInfo* info = StageData_Get(g_CurrentStage);
+	Boss_Start(info->boss);
+	Boss_DebugStartPhase(phase);
+	Sound_PlayBGM(info->boss_music.file);
+	MusicBanner_Show(info->boss_music.title, info->boss_music.author);
+	GamePlayer_SetFireEnabled(true);
+	g_GamePhase = kPhaseBoss;
+}
+#endif
+
+static void ApplyBossCheckpoint()
+{
+	Danmaku_ClearAll();
+	GameEnemy_ClearAll();
+	Boss_ForceEnd();
+	Dialogue_ForceEnd();
+	Sound_StopBGM();
+	g_BgmPausedForTimeStop = false;
+	for (int i = GamePlayerBullet_ActiveCount() - 1; i >= 0; --i) {
+		GamePlayerBullet_Destroy(i);
+	}
+	GamePlayer_SetFireEnabled(false);
+	Boss_Start(StageData_Get(g_CurrentStage)->boss);
+	g_GamePhase = kPhaseBoss;
+}
+
 static void AdvanceAfterClear()
 // 从这个唯一出口离开本关
 {
@@ -154,7 +251,9 @@ static void CheckPlayerBulletEnemyCollision()
 			// 打中了：敌人爆炸消失 + 这发子弹消失，然后换下一发子弹
 			
 			// 统一结算所有已激活增伤
-			const int damage = Card_ApplyOutgoingDamage(GamePlayerBullet_GetDamage(b), target.x, target.y, false);
+			int damage = Card_ApplyOutgoingDamage(GamePlayerBullet_GetDamage(b), target.x, target.y, false);
+			if (Card_Has(kCardHoming)) damage = damage > 1 ? damage / 2 : 1;
+			// 追踪卡在所有增伤结算完后，将这发子弹的最终伤害减半。
 			// 最后的false 表示普通敌人
 
 			GameEnemy_ApplyDamage(e, damage); // 敌人模块仍只接收最终整数伤害
@@ -172,6 +271,7 @@ static void CheckPlayerHitByDanmaku() {
 	const CollisionCircle hitbox = GamePlayer_GetHitbox(); 
 
 	for (int i = Danmaku_ActiveCount() - 1; i >= 0; --i) {
+		if (!Danmaku_IsCollidable(i)) continue;
 		const CollisionCircle bullet = Danmaku_GetCollision(i); 
 		if (!Collision_isOverlap(hitbox, bullet)) continue; 
 
@@ -206,6 +306,7 @@ static void CheckCardBarrierCollision()
 {
 	for (int i = Danmaku_ActiveCount() - 1; i >= 0; --i) {
 		// 删除时必须倒序
+		if (!Danmaku_IsCollidable(i)) continue;
 		if (!Card_BarrierBlocks(Danmaku_GetCollision(i))) continue;
 		Danmaku_Destroy(i); // 碰到阴阳玉的弹幕回收
 	}
@@ -318,7 +419,9 @@ static void CheckPlayerBulletBossCollision()
 	for (int b = GamePlayerBullet_ActiveCount() - 1; b >= 0; --b) {   // 倒序
 		if (Collision_isOverlap(GamePlayerBullet_GetCollision(b), bossCircle)) {
 			
-			const int damage = Card_ApplyOutgoingDamage(GamePlayerBullet_GetDamage(b), bossCircle.x, bossCircle.y, true);
+			int damage = Card_ApplyOutgoingDamage(GamePlayerBullet_GetDamage(b), bossCircle.x, bossCircle.y, true);
+			if (Card_Has(kCardHoming)) damage = damage > 1 ? damage / 2 : 1;
+			// BOSS 也走同一个最终 50% 伤害规则。
 			// true 开启近战判定
 
 			Boss_ApplyDamage(damage); // Boss 仍然只管理自己的 HP
@@ -368,6 +471,7 @@ void Game_Initialize()
 	g_Paused = false;
 	g_GamePhase = kPhaseOpening;
 	g_ClearTimer = 0.0f;
+	g_FinalFadeTimer = 0.0f;
 	g_PauseAnimTime = 0.0f;
 	g_TexWhiteId = Texture_Load(L"Assets/Images/white.png");
 	//Background_Initialize(L"Assets/Images/bg_stage1.png", L"Assets/Images/bg_cloud.png");
@@ -389,6 +493,9 @@ void Game_Initialize()
 #ifdef _DEBUG
 	// Debug 版可画碰撞圆（目前 Draw 里没开调用）
 	CollisionDebug_Initialize();
+	g_DebugBossPreview = false;
+	g_DebugBossPreviewElapsed = 0.0f;
+	g_DebugBossPreviewFreezeTime = -1.0f;
 #endif
 	if (g_PendingNewRun) {
 		g_PendingNewRun = false;
@@ -398,6 +505,21 @@ void Game_Initialize()
 		Card_ResetRun();
 	}
 	SetupStage(g_CurrentStage);
+
+#ifdef _DEBUG
+	const int preview_phase = DebugBossPreviewPhase();
+	if (preview_phase >= 0) {
+		g_DebugBossPreview = true;
+		g_DebugBossPreviewFreezeTime = DebugBossPreviewTime();
+		g_CurrentStage = DebugBossPreviewStage();
+		SetupStage(g_CurrentStage);
+		Dialogue_ForceEnd();
+		Boss_Start(StageData_Get(g_CurrentStage)->boss);
+		Boss_DebugStartPhase(preview_phase);
+		GamePlayer_SetFireEnabled(false);
+		g_GamePhase = kPhaseBoss;
+	}
+#endif
 
 }
 
@@ -426,7 +548,21 @@ void Game_Finalize()
 void Game_Update(float delta_time)
 {
 
-#ifdef _DEBUG                                     // 临时测试入口不进入 Release
+#ifdef _DEBUG
+	if (InputKeyboard_IsTrigger(KK_F6)) SetupStage(1); // F6：重载第一面
+	if (InputKeyboard_IsTrigger(KK_F7)) SetupStage(2); // F7：重载第二面
+	if (InputKeyboard_IsTrigger(KK_F8)) SetupStage(3); // F8：重载第三面
+	if (InputKeyboard_IsTrigger(KK_F9)) SetupStage(4); // F9：重载第四面
+	if (InputKeyboard_IsTrigger(KK_F10)) {             // F10：上一张最终 Boss 符卡
+		DebugStartFinalBossPhase(g_DebugFinalBossPhase <= 0 ? 5 : g_DebugFinalBossPhase - 1);
+	}
+	if (InputKeyboard_IsTrigger(KK_F11)) {             // F11：下一张最终 Boss 符卡
+		DebugStartFinalBossPhase(g_DebugFinalBossPhase >= 5 ? 0 : g_DebugFinalBossPhase + 1);
+	}
+	if (InputKeyboard_IsTrigger(KK_F12)) {             // F12：重开当前最终 Boss 符卡
+		DebugStartFinalBossPhase(g_DebugFinalBossPhase < 0 ? 0 : g_DebugFinalBossPhase);
+	}
+
 	if (InputKeyboard_IsTrigger(KK_F1)) {           // F1 切换敌弹轮廓
 		Settings_Edit().high_contrast_bullets =      // 通过 Edit 明确修改设置
 			!Settings_Get().high_contrast_bullets;    // 取反当前值
@@ -437,19 +573,23 @@ void Game_Update(float delta_time)
 	if (InputKeyboard_IsTrigger(KK_F3)) {           // F3 切换低速键模式
 		Settings_Edit().focus_toggle = !Settings_Get().focus_toggle; // 取反当前值
 	}
-	if (InputKeyboard_IsTrigger(KK_D1)) Card_Grant(kCardWrongAnswer);
-
-	if (InputKeyboard_IsTrigger(KK_D2)) Card_Grant(kCardLuckyCharm);
-
-	if (InputKeyboard_IsTrigger(KK_D3)) Card_Grant(kCardDanmakuEnergy);
-
-	if (InputKeyboard_IsTrigger(KK_D4)) Card_Grant(kCardBarrier);
-
-	if (InputKeyboard_IsTrigger(KK_D5)) Card_Grant(kCardMindsEye);
-
-	if (InputKeyboard_IsTrigger(KK_D6)) Card_Grant(kCardMagicShield);
 
 
+	if (InputKeyboard_IsTrigger(KK_D5)) Card_Grant(kCardSuperFirepower); 
+	if (InputKeyboard_IsTrigger(KK_D4)) Card_Grant(kCardExorcismBell);
+	if (InputKeyboard_IsTrigger(KK_D3)) Card_Grant(kCardZakoBuster);
+	if (InputKeyboard_IsTrigger(KK_D2)) Card_Grant(kCardGoldenFantasy);
+	if (InputKeyboard_IsTrigger(KK_D1)) Card_Grant(kCardTide);
+
+
+#endif
+
+#ifdef _DEBUG
+	// 符卡截图模式到达指定时刻后冻结世界，便于检查构图关键帧。
+	if (g_DebugBossPreview && g_DebugBossPreviewFreezeTime >= 0.0f) {
+		if (g_DebugBossPreviewElapsed >= g_DebugBossPreviewFreezeTime) return;
+		g_DebugBossPreviewElapsed += delta_time;
+	}
 #endif
 
 	// 暂停逻辑
@@ -510,9 +650,19 @@ void Game_Update(float delta_time)
 	// 卡片能力计时 因为有时停 所以要放在最前面
 	Card_UpdateAbilities(delta_time); 
 	if (Card_IsTimeStopped()) {
+		// 时停若只冻世界、不冻音乐，恢复后整张秒制时刻表都会永久落拍。
+		// Sound_PauseBGM 自带重复调用保护，和手动暂停叠加也安全。
+		Sound_PauseBGM();
+		g_BgmPausedForTimeStop = true;
+		// 时停卡冻结敌方世界，但自机仍可移动和切换低速；射击/Bomb/计时不推进。
+		GamePlayer_UpdateMovementOnly(delta_time);
 		Hud_Update(delta_time);
 		return;
-		// 只更新HUD，不进入任何世界 Update
+		// 不进入敌弹、敌机、Boss、关卡时间轴和碰撞 Update
+	}
+	if (g_BgmPausedForTimeStop) {
+		Sound_ResumeBGM();
+		g_BgmPausedForTimeStop = false;
 	}
 
 	// ---- 永远在跑的层（除抽卡暂停） ----
@@ -536,9 +686,15 @@ void Game_Update(float delta_time)
 		break;
 
 	case kPhaseRoad:
+	{
 		Stage_Update(delta_time);
 		GameEnemy_Update(delta_time);
-		if (Stage_AllSpawned() && GameEnemy_ActiveCount() == 0) {
+		// 有固定长度就等音乐落点；旧式无限长度脚本才以“事件出完且清场”为终点。
+		const bool road_finished = Stage_UsesFixedDuration()
+			? Stage_TimeUp()
+			: (Stage_AllSpawned() && GameEnemy_ActiveCount() == 0);
+		if (road_finished) {
+			GameEnemy_ClearAll();
 			Danmaku_ClearAll();
 			GamePlayer_SetFireEnabled(false);
 			Boss_Start(StageData_Get(g_CurrentStage)->boss);
@@ -546,6 +702,7 @@ void Game_Update(float delta_time)
 			g_GamePhase = kPhaseBoss;
 		}
 		break;
+	}
 
 	case kPhaseBoss:
 		Boss_Update(delta_time);
@@ -567,7 +724,16 @@ void Game_Update(float delta_time)
 			// 结算：关卡奖 + 擦弹奖
 			g_StageBonus = 10000LL * g_CurrentStage + 100LL * Score_GetGraze();
 			Score_Add(g_StageBonus);
-			g_GamePhase = kPhaseResult;
+			if (g_CurrentStage >= kStageCount) {
+				// 最终 BOSS 不再显示 STAGE CLEAR：爆炸结束后直接进入慢黑场。
+				GamePlayer_SetFireEnabled(false);
+				Sound_StopBGM();
+				g_FinalFadeTimer = 0.0f;
+				g_GamePhase = kPhaseFinalFade;
+			}
+			else {
+				g_GamePhase = kPhaseResult;
+			}
 		}
 
 		break;
@@ -591,6 +757,14 @@ void Game_Update(float delta_time)
 		// 会在前面update进入的时候就截住运行对应逻辑
 		break;
 
+	case kPhaseFinalFade:
+		g_FinalFadeTimer += delta_time;
+		if (g_FinalFadeTimer >= kFinalFadeSeconds) {
+			Cg_Request(kCgEnding);
+			Scene_SetNextScene(kCg);
+		}
+		break;
+
 	case kPhaseGameOver:
 		if (InputKeyboard_IsTrigger(KK_Z)) {
 
@@ -598,7 +772,9 @@ void Game_Update(float delta_time)
 			Score_Reset();
 			g_PendingStage = g_CurrentStage;
 			// 记录要重开的当前关
-			Transition_Start(ApplyPendingStage);
+			Transition_Start(g_ContinueFromBoss
+				? ApplyBossCheckpoint
+				: ApplyPendingStage);
 		}
 		if (InputKeyboard_IsTrigger(KK_X)) {
 			Scene_SetNextScene(kTitle);
@@ -607,14 +783,19 @@ void Game_Update(float delta_time)
 	}
 
 	// ---- 碰撞层（对话或非战斗期自动没对象可撞）----
-	CheckHakkeroDamage(); // 八卦炉碰撞伤害判定
-	CheckPlayerBulletEnemyCollision();
-	CheckGraze();// 先判断擦弹 再判断死没死
-	CheckCardBarrierCollision();
-	CheckPlayerHitByDanmaku();
-	CheckPlayerEnemyBodyCollision();
-	CheckPlayerBulletBossCollision();
-	CheckPlayerBossBodyCollision();
+#ifdef _DEBUG
+	if (!g_DebugBossPreview)
+#endif
+	{
+		CheckHakkeroDamage(); // 八卦炉碰撞伤害判定
+		CheckPlayerBulletEnemyCollision();
+		CheckGraze();// 先判断擦弹 再判断死没死
+		CheckCardBarrierCollision();
+		CheckPlayerHitByDanmaku();
+		CheckPlayerEnemyBodyCollision();
+		CheckPlayerBulletBossCollision();
+		CheckPlayerBossBodyCollision();
+	}
 
 
 	// Bomb 清场
@@ -632,7 +813,10 @@ void Game_Update(float delta_time)
 			GameEnemy_CollideOverlap(e);
 		}
 	}
-	if (GamePlayer_IsGameOver() && g_GamePhase != kPhaseGameOver) {
+	if (GamePlayer_IsGameOver()
+		&& g_GamePhase != kPhaseGameOver
+		&& g_GamePhase != kPhaseFinalFade) {
+		g_ContinueFromBoss = (g_GamePhase == kPhaseBoss);
 		g_GamePhase = kPhaseGameOver;// 进 GameOver 阶段
 	}
 
@@ -688,7 +872,7 @@ void Game_Draw()
 
 	//-------------------画框-------------------
 	//挡住飞出屏幕外的东西，毕竟不能碰到边缘马上删除
-	const DirectX::XMFLOAT4 frame{ 0.10f,0.10f,0.16f,1.0f };
+	const DirectX::XMFLOAT4 frame{ 0.0f,0.0f,0.0f,1.0f };
 
 	Sprite_Draw(g_TexWhiteId, 0.0f, 0.0f,
 		SCREEN_WIDTH, PLAYFIELD_TOP, frame);                    // 上条：整宽 × 36 高
@@ -726,14 +910,16 @@ void Game_Draw()
 	if (g_Paused) {
 		using DirectX::XMFLOAT4;
 
-		Sprite_Draw(g_TexWhiteId, 0.0f, 0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, XMFLOAT4{ 0.02f, 0.02f, 0.06f, 0.68f });
+		Sprite_Draw(g_TexWhiteId, 0.0f, 0.0f, SCREEN_WIDTH, SCREEN_HEIGHT,
+			XMFLOAT4{ 0.14f, 0.018f, 0.028f, 0.68f });
 		//压暗窗口
 
 		const float panel_x = PLAYFIELD_CENTER_X - 210.0f;
 		const float panel_y = PLAYFIELD_CENTER_Y - 160.0f;
 		//定位到弹幕区中心
 
-		Sprite_Draw(g_TexWhiteId, panel_x, panel_y, 420.0f, 320.0f, XMFLOAT4{ 0.08f, 0.06f, 0.16f, 0.92f });
+		Sprite_Draw(g_TexWhiteId, panel_x, panel_y, 420.0f, 320.0f,
+			XMFLOAT4{ 0.10f, 0.012f, 0.022f, 0.92f });
 		//绘制panel
 
 		const float title_float = sinf(g_PauseAnimTime * 2.2f) * 4.0f;
@@ -742,7 +928,7 @@ void Game_Draw()
 			PLAYFIELD_CENTER_X - 82.0f,
 			panel_y + 38.0f + title_float,
 			48.0f,
-			XMFLOAT4{ 1.0f, 0.96f, 1.0f, 1.0f });
+			XMFLOAT4{ 0.96f, 0.82f, 0.84f, 1.0f });
 		//浮动
 
 		const wchar_t* labels[2]{ L"つづける", L"タイトルへ" };
@@ -757,7 +943,7 @@ void Game_Draw()
 			if (selected) {
 				Sprite_Draw(
 					g_TexWhiteId, panel_x + 42.0f + bob, y - 7.0f,
-					336.0f, 50.0f, XMFLOAT4{ 0.35f, 0.22f, 0.52f, 0.88f });
+					336.0f, 50.0f, XMFLOAT4{ 0.46f, 0.035f, 0.060f, 0.82f });
 				//先画panel
 
 				Font_Draw(
@@ -776,11 +962,24 @@ void Game_Draw()
 	}
 	Sprite_ResetDrawOffset();
 	// 偏移量归0
+
+	if (g_GamePhase == kPhaseFinalFade) {
+		const float linear = std::clamp(g_FinalFadeTimer / kFinalFadeSeconds, 0.0f, 1.0f);
+		const float alpha = linear * linear * (3.0f - 2.0f * linear);
+		Sprite_Draw(g_TexWhiteId, 0.0f, 0.0f,
+			static_cast<float>(SCREEN_WIDTH), static_cast<float>(SCREEN_HEIGHT),
+			DirectX::XMFLOAT4{ 0.0f, 0.0f, 0.0f, alpha });
+	}
 }
 
 float Game_GetAccumulatedTime()
 {
 	return g_AccumulatedTime;
+}
+
+int Game_GetCurrentStage()
+{
+	return g_CurrentStage;
 }
 
 void Game_RequestNewRun() { g_PendingNewRun = true; }

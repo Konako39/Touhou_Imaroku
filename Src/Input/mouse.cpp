@@ -47,7 +47,9 @@ void Mouse_Initialize(HWND window)
     RAWINPUTDEVICE Rid;
     Rid.usUsagePage = 0x01 /* HID_USAGE_PAGE_GENERIC */;
     Rid.usUsage = 0x02     /* HID_USAGE_GENERIC_MOUSE */;
-    Rid.dwFlags = RIDEV_INPUTSINK;
+    // 只在游戏窗口处于前台时接收原始鼠标输入。后台 INPUTSINK
+    // 会把高轮询率鼠标包持续塞进主线程消息队列，游戏并不需要它。
+    Rid.dwFlags = 0;
     Rid.hwndTarget = window;
     RegisterRawInputDevices(&Rid, 1, sizeof(RAWINPUTDEVICE));
 
@@ -238,10 +240,15 @@ void Mouse_ProcessMessage(UINT message, WPARAM wParam, LPARAM lParam)
     case WM_INPUT:
         if (gInFocus && gMode == MOUSE_POSITION_MODE_RELATIVE) {
 
-            RAWINPUT raw;
+            RAWINPUT raw{};
             UINT rawSize = sizeof(raw);
 
-            GetRawInputData((HRAWINPUT)lParam, RID_INPUT, &raw, &rawSize, sizeof(RAWINPUTHEADER));
+            const UINT bytesRead = GetRawInputData(
+                (HRAWINPUT)lParam, RID_INPUT, &raw, &rawSize, sizeof(RAWINPUTHEADER));
+            if (bytesRead == static_cast<UINT>(-1)
+                || bytesRead < sizeof(RAWINPUTHEADER)) {
+                return;
+            }
 
             if (raw.header.dwType == RIM_TYPEMOUSE) {
 

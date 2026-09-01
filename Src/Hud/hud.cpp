@@ -7,6 +7,7 @@
 #include "score.h"
 #include "font.h"
 #include "sprite.h"
+#include "direct3d.h"
 #include "textureManager.h"
 #include <DirectXMath.h>
 #include <algorithm>
@@ -16,6 +17,9 @@
 using namespace DirectX;
 
 static int g_TexWhite{ TEXTURE_INVALID_ID };
+static int g_TexPlayerStar{ TEXTURE_INVALID_ID };
+static int g_TexBombStar{ TEXTURE_INVALID_ID };
+static int g_TexLogo{ TEXTURE_INVALID_ID };
 
 static const char* kSaveFile = "save.dat";
 //存档
@@ -34,9 +38,7 @@ static long long g_HiScore{ 100000 };
 static const wchar_t* g_TitleNo{ nullptr };
 static const wchar_t* g_TitleName{ nullptr };
 static float g_TitleTimer{ 0.0f };
-
-static constexpr float kTitleTotal = 4.0f; 
-// 总时长：1 秒入 + 2 秒停 + 1 秒出
+static float g_TitleTotal{ 4.0f };
 
 static void LoadHiScore();
 static void SaveHiScore();
@@ -45,6 +47,9 @@ void Hud_Initialize()
 {
 	LoadHiScore();
 	g_TexWhite = Texture_Load(L"Assets/Images/white.png");
+	g_TexPlayerStar = Texture_Load(L"Assets/Images/Hud/player_star.png");
+	g_TexBombStar = Texture_Load(L"Assets/Images/Hud/bomb_star.png");
+	g_TexLogo = Texture_Load(L"Assets/Images/logo.png");
 	g_TitleTimer = 0.0f;
 	g_TitleNo = g_TitleName = nullptr;
 }
@@ -53,14 +58,22 @@ void Hud_Finalize()
 {
 	SaveHiScore();
 	Texture_Release(g_TexWhite);
+	Texture_Release(g_TexPlayerStar);
+	Texture_Release(g_TexBombStar);
+	Texture_Release(g_TexLogo);
 	g_TexWhite = TEXTURE_INVALID_ID;
+	g_TexPlayerStar = TEXTURE_INVALID_ID;
+	g_TexBombStar = TEXTURE_INVALID_ID;
+	g_TexLogo = TEXTURE_INVALID_ID;
 }
 
-void Hud_ShowStageTitle(const wchar_t* stage_no, const wchar_t* stage_name)
+void Hud_ShowStageTitle(const wchar_t* stage_no, const wchar_t* stage_name,
+	float duration)
 {
 	g_TitleNo = stage_no;
 	g_TitleName = stage_name;
-	g_TitleTimer = kTitleTotal;      // 一按下，倒计时开始
+	g_TitleTotal = duration > 2.0f ? duration : 2.0f;
+	g_TitleTimer = g_TitleTotal;      // 一按下，倒计时开始
 }
 
 void Hud_Update(float delta_time)
@@ -74,10 +87,10 @@ void Hud_Update(float delta_time)
 //-----------------------------------------------------------------------------
 // 残机/Bomb 计数 各种辅助函数
 //-----------------------------------------------------------------------------
-static void DrawStars(float x, float y, int count, const XMFLOAT4& color)
+static void DrawStars(int texture_id, float x, float y, int count)
 {
 	for (int i = 0; i < count && i < 8; ++i) {   // i < 8封顶，防止残机爆多时画出屏幕
-		Sprite_Draw(g_TexWhite, x + i * 26.0f, y, 18.0f, 18.0f, color);
+		Sprite_Draw(texture_id, x + i * 38.0f, y, 32.0f, 32.0f);
 	}
 }
 
@@ -88,15 +101,20 @@ static void DrawAbilityBar(float x, float y, float width, float progress)
 	// 坏数值不能画出面板
 
 	Sprite_Draw(g_TexWhite, x, y, width, 7.0f,
-		XMFLOAT4{ 0.20f, 0.18f, 0.28f, 1.0f }); // 深色底槽
+		XMFLOAT4{ 0.18f, 0.025f, 0.035f, 1.0f }); // 暗红底槽
 	Sprite_Draw(g_TexWhite, x, y, width * p, 7.0f,
-		XMFLOAT4{ 0.72f, 0.42f, 1.0f, 1.0f }); // 紫色当前进度
+		XMFLOAT4{ 0.62f, 0.08f, 0.12f, 1.0f }); // 暗红当前进度
 }
 
 
 void Hud_Draw()
 {
-	const XMFLOAT4 label{ 0.7f, 0.7f, 0.85f, 1.0f };   // 标签：偏灰偏蓝
+	// 只覆盖右侧 HUD 区域，不改变弹幕区与关卡背景。
+	Sprite_Draw(g_TexWhite, PLAYFIELD_RIGHT, 0.0f,
+		SCREEN_WIDTH - PLAYFIELD_RIGHT, SCREEN_HEIGHT,
+		XMFLOAT4{ 0.0f, 0.0f, 0.0f, 1.0f });
+
+	const XMFLOAT4 label{ 0.68f, 0.24f, 0.28f, 1.0f };  // 标签：暗红
 	const XMFLOAT4 value{ 1.0f, 1.0f, 1.0f, 1.0f };    // 数值：纯白
 	float y = kPanelY;     // 用一个游标 y，逐行往下推
 
@@ -111,23 +129,30 @@ void Hud_Draw()
 
 	// 残机和b
 	Font_Draw(L"Player", kPanelX, y, kLabelH, label);
-	DrawStars(kPanelX + 180.0f, y + 4.0f, GamePlayer_GetLives(),
-		XMFLOAT4{ 1.0f, 0.45f, 0.55f, 1.0f });// 粉红星
+	DrawStars(g_TexPlayerStar, kPanelX + 180.0f, y + 4.0f,
+		GamePlayer_GetLives());// 红色五角星
 	y += kLineH;
 	Font_Draw(L"Bomb", kPanelX, y, kLabelH, label);
-	DrawStars(kPanelX + 180.0f, y + 4.0f, GamePlayer_GetBombs(),
-		XMFLOAT4{ 0.45f, 0.9f, 0.5f, 1.0f });// 绿星
+	DrawStars(g_TexBombStar, kPanelX + 180.0f, y + 4.0f,
+		GamePlayer_GetBombs());// 绿色五角星
 	y += kLineH * 1.5f;
 
 	// p 数字和条
+	const int power_max = GamePlayer_GetPowerMax();
 	Font_Draw(L"Power", kPanelX, y, kLabelH, label);
+
 	Font_DrawNumber(GamePlayer_GetPower(), 3, kPanelX + 180.0f, y, kNumH, value);
-	Font_Draw(L"/400", kPanelX + 240.0f, y, kLabelH, label);
+	// 获取当前火力上限
+
+	Font_Draw(L"/", kPanelX + 240.0f, y, kLabelH, label);
+	Font_DrawNumber(power_max, 3, kPanelX + 260.0f, y, kNumH, value);
+	// 画火力数值
+	const float pw = std::clamp(GamePlayer_GetPower() / static_cast<float>(power_max), 0.0f, 1.0f);
+	// 防止这个火力条比例超了
+
 	y += kLineH * 0.8f;
-	const float pw = std::min(GamePlayer_GetPower() / 400.0f, 1.0f);
-	// 比例封顶 1.0
 	Sprite_Draw(g_TexWhite, kPanelX, y, 300.0f, 8.0f,
-		XMFLOAT4{ 0.25f, 0.2f, 0.3f, 1.0f });  // 底槽
+		XMFLOAT4{ 0.20f, 0.025f, 0.035f, 1.0f }); // 暗红底槽
 	Sprite_Draw(g_TexWhite, kPanelX, y, 300.0f * pw, 8.0f,
 		XMFLOAT4{ 1.0f, 0.55f, 0.25f, 1.0f }); // 当前火力
 	y += kLineH;
@@ -143,7 +168,8 @@ void Hud_Draw()
 	Font_DrawNumber(Card_GetPendingCount(), 1, kPanelX + 180.0f, y, kNumH, value);
 	// 给已激活卡片列表留出起点
 	y += kLineH * 1.15f;
-	Font_Draw(L"ACTIVE CARD", kPanelX, y, 22.0f, XMFLOAT4{ 0.85f, 0.65f, 1.0f, 1.0f }); // 分组标题
+	Font_Draw(L"ACTIVE CARD", kPanelX, y, 22.0f,
+		XMFLOAT4{ 0.72f, 0.16f, 0.22f, 1.0f }); // 暗红分组标题
 	y += 34.0f; // 标题与第一行名称分开
 
 	if (Card_Has(kCardMiniHakkero) && Card_GetProgress(kCardMiniHakkero) >= 1.0f) {
@@ -165,14 +191,25 @@ void Hud_Draw()
 		y += 30.0f;
 	}
 
+	// 透明 Logo 固定在整个窗口右下角，保持原图 3:1 比例。
+	constexpr float kLogoWidth{ 600.0f };
+	constexpr float kLogoHeight{ 200.0f };
+	constexpr float kLogoMargin{ 24.0f };
+	if (g_TexLogo != TEXTURE_INVALID_ID) {
+		Sprite_Draw(g_TexLogo,
+			SCREEN_WIDTH - kLogoWidth - kLogoMargin,
+			SCREEN_HEIGHT - kLogoHeight - kLogoMargin,
+			kLogoWidth, kLogoHeight);
+	}
+
 	// 关卡标题演出（画在弹幕区中央，浮于一切之上
 	if (g_TitleTimer > 0.0f && g_TitleNo && g_TitleName) {
-		const float t = kTitleTotal - g_TitleTimer;   // 已播秒数（0 → 4）
+		const float t = g_TitleTotal - g_TitleTimer;
 
 		float a = 1.0f;
 		if (t < 1.0f)      a = t;                     // 前 1 秒：0 → 1 淡入
-		else if (t > 3.0f) a = (kTitleTotal - t);     // 后 1 秒：1 → 0 淡出
-		// 中间a保持2秒的1
+		else if (t > g_TitleTotal - 1.0f) a = g_TitleTotal - t;
+		// 中间保持完全显示，最后 1 秒淡出
 
 		const float cx = PLAYFIELD_CENTER_X;
 		const float noW = Font_MeasureWidth(g_TitleNo, 30.0f);

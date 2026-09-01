@@ -9,6 +9,7 @@
 void GamePlayer_Initialize(float startX, float startY);
 void GamePlayer_Finalize();
 void GamePlayer_Update(float delta_time);
+void GamePlayer_UpdateMovementOnly(float delta_time); // 时停中仅响应移动/低速
 void GamePlayer_Draw();
 
 DirectX::XMFLOAT2 GamePlayer_GetCenter(); // 机体中心
@@ -34,3 +35,5 @@ void GamePlayer_ResetRun();      // 新开一局：状态全回默认
 void GamePlayer_ContinueRun();   // Continue：残机/B回满 P保留
 
 bool GamePlayer_CurrentBombKeepsCapture(); // 免费 Bomb 持续期间返回 true
+
+int GamePlayer_GetPowerMax();	// 返回火力上限

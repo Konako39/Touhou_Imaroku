@@ -21,6 +21,11 @@ enum CardId
 	kCardShuttle,            // 15 穿梭机
 	kCardYasha,              // 16 夜叉形态
 	kCardSuperBomb,          // 17 超级炸弹
+	kCardSuperFirepower,     // 18 超级火力：Power 上限增加 200
+	kCardExorcismBell,       // 19 破魔铃：决死窗口大幅放宽
+	kCardZakoBuster,         // 20 杂鱼退散：非 BOSS 伤害增加 30%
+	kCardGoldenFantasy,      // 21 金色幻想：满 Power 拾取计数换 Boom
+	kCardTide,               // 22 潮汐：Bomb 后全屏敌弹减速
 	kCardCount,              // 卡片总数
 	kCardNone = -1,          // 空槽使用 -1，避免误认成第 0 张卡
 };
@@ -107,3 +112,11 @@ void Card_OnWrongAnswerHit();
 void Card_DrawScreenOverlay();
 // 绘制时间暂停的黑白感覆盖层
 
+int Card_GetPowerMaxBonus();
+// 查询 Power 上限要额外增加多少
+float Card_GetDeathbombWindow(float base_time); 
+// 玩家模块把原决死窗口交给卡片修正
+void Card_OnPowerItemCollected();
+// Power拾取时通知一次
+void Card_OnBombStarted()
+;// Bomb 真正成功启动时通知一次

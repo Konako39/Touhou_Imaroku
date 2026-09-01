@@ -20,7 +20,8 @@ int FlipBookAnimation_Create(
 	int pattern_height,
 	int pattern_count,
 	int pattern_column_count_max,
-	float pattern_update_time);
+	float pattern_update_time,
+	int pattern_row_offset = 0);
 
 void FlipBookAnimation_Destroy(int animation_id);
 void FlipBookAnimation_Update(float delta_time);

@@ -8,6 +8,7 @@ static const int KEY_MAX = 0xFF;
 
 static Keyboard_State gCurrKeyState = {}; // 本帧
 static Keyboard_State gPrevKeyState = {}; // 上一帧
+static Keyboard_State gTriggerKeyState = {}; // 两次 Update 之间发生过的按下沿
 
 static float gKeyRepeatTimer[KEY_MAX] = {};          // 这颗键按了多久（秒）
 static int gKeyRepeatTriggerCount[KEY_MAX] = {};     // 连发已经触发了几次
@@ -17,6 +18,7 @@ void InputKeyboard_Initialize(void)
     Keyboard_Reset();
     std::memset(&gCurrKeyState, 0, sizeof(gCurrKeyState));
     std::memset(&gPrevKeyState, 0, sizeof(gPrevKeyState));
+    std::memset(&gTriggerKeyState, 0, sizeof(gTriggerKeyState));
     std::memset(gKeyRepeatTimer, 0, sizeof(gKeyRepeatTimer));
     std::memset(gKeyRepeatTriggerCount, 0, sizeof(gKeyRepeatTriggerCount));
 }
@@ -26,6 +28,7 @@ void InputKeyboard_Update(float delta_time)
     // 把“当前”挪到“上一帧”，再刷新“当前”
     gPrevKeyState = gCurrKeyState;
     gCurrKeyState = *Keyboard_GetState();
+    Keyboard_ConsumePressed(&gTriggerKeyState);
 
     // 按住的键累加计时；松开则清零
     for (int i = 0; i < KEY_MAX; ++i)
@@ -50,9 +53,9 @@ bool InputKeyboard_IsPress(Keyboard_Keys key)
 
 bool InputKeyboard_IsTrigger(Keyboard_Keys key)
 {
-    bool prev = Keyboard_IsKeyDown(key, &gPrevKeyState);
-    bool curr = Keyboard_IsKeyDown(key, &gCurrKeyState);
-    return (!prev && curr); // 上一帧没按、这一帧按了
+    // Trigger 只相信真实 WM_KEYDOWN 锁存。回焦同步可以恢复 held state，
+    // 但不会因此制造 X/Enter 等一次性操作。
+    return Keyboard_IsKeyDown(key, &gTriggerKeyState);
 }
 
 bool InputKeyboard_IsRelease(Keyboard_Keys key)

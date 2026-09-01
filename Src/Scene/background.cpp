@@ -16,13 +16,17 @@ static float g_ScrollFar { 0.0f };	//累计滚动量
 static float g_ScrollNear{ 0.0f };
 static float g_SpeedFar{ 180.0f };	//远景快
 static float g_SpeedNear{ 400.0f };	//近景快
+static XMFLOAT4 g_FarTint{ 0.9f, 0.9f, 0.9f, 1.0f };
+static XMFLOAT4 g_NearTint{ 1.0f, 1.0f, 1.0f, 0.5f };
 
 
 bool Background_Initialize(const wchar_t* far_file, const wchar_t* near_file) {
 	g_TexFar = Texture_Load(far_file);
 	g_TexNear = Texture_Load(near_file);
 
-	g_ScrollFar = g_ScrollFar = 0.0f; //重置一下 防止换关卡背景滚到中途
+	g_ScrollFar = g_ScrollNear = 0.0f; //重置一下 防止换关卡背景滚到中途
+	g_FarTint = { 0.9f, 0.9f, 0.9f, 1.0f };
+	g_NearTint = { 1.0f, 1.0f, 1.0f, 0.5f };
 	return (g_TexNear != TEXTURE_INVALID_ID)&&(g_TexFar !=TEXTURE_INVALID_ID);
 }
 
@@ -37,6 +41,16 @@ void Background_SetScrollSpeed(float far_speed, float near_speed)
 {
 	g_SpeedFar = far_speed;
 	g_SpeedNear = near_speed;
+}
+
+void Background_SetFarTint(float red, float green, float blue, float alpha)
+{
+	g_FarTint = { red, green, blue, alpha };
+}
+
+void Background_SetNearTint(float red, float green, float blue, float alpha)
+{
+	g_NearTint = { red, green, blue, alpha };
 }
 
 void Background_Update(float delta_time) {
@@ -86,8 +100,8 @@ static void DrawLayerSize(int tex, float scroll, float sizex,float sizey,const X
 
 void Background_Draw(){
 	// 远景：压暗一点，弹幕才醒目
-	DrawLayerUX(g_TexFar, g_ScrollFar,140, XMFLOAT4{ 0.7f, 0.7f, 0.8f, 1.0f });
+	DrawLayerUX(g_TexFar, g_ScrollFar,120, g_FarTint);
 
 	// 近景云：半透明叠加
-	DrawLayerSize(g_TexNear, g_ScrollNear,500,1008,XMFLOAT4{ 1.0f, 1.0f, 1.0f, 0.3f });
+	DrawLayerSize(g_TexNear, g_ScrollNear,500,1008, g_NearTint);
 }

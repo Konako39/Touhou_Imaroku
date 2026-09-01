@@ -50,22 +50,22 @@ namespace {
 
 		Sprite_Draw(
 			g_WhiteTexture,x, kY,kWidth, kHeight,
-			XMFLOAT4{ 0.035f, 0.035f, 0.09f, 0.90f * alpha });
-		// 第一层：深色总底板
+			XMFLOAT4{ 0.015f, 0.0f, 0.0f, 0.94f * alpha });
+		// 第一层：黑红总底板
 
 		Sprite_Draw(g_WhiteTexture,x, kY,7.0f, kHeight,
-			XMFLOAT4{ 0.85f, 0.45f, 1.0f, alpha });
+			XMFLOAT4{ 0.62f, 0.06f, 0.10f, alpha });
 
 		Font_Draw(
 			L"MUSIC",x + 28.0f, kY + 10.0f,18.0f,
-			XMFLOAT4{ 0.65f, 0.68f, 0.86f, alpha });
+			XMFLOAT4{ 0.70f, 0.28f, 0.32f, alpha });
 
 		Font_Draw(banner.title ? banner.title : L"",x + 120.0f, kY + 7.0f,28.0f,
 			XMFLOAT4{ 1.0f, 0.96f, 1.0f, alpha });
 		//当前曲名，留空则空
 
 		Font_Draw( banner.author ? banner.author : L"", x + 122.0f, kY + 45.0f,20.0f,
-			XMFLOAT4{ 0.72f, 0.75f, 0.9f, alpha });
+			XMFLOAT4{ 0.68f, 0.25f, 0.30f, alpha });
 	}
 }
 

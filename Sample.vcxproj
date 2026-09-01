@@ -64,6 +64,12 @@
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <MultiProcessorCompilation>false</MultiProcessorCompilation>
     </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <FunctionLevelLinking>true</FunctionLevelLinking>
@@ -115,6 +121,7 @@
     <ClCompile Include="Src\Scene\scene.cpp" />
     <ClCompile Include="Src\Scene\stage.cpp" />
     <ClCompile Include="Src\Scene\stagedata.cpp" />
+    <ClCompile Include="Src\Scene\stage4_boss_patterns.cpp" />
     <ClCompile Include="Src\Scene\title.cpp" />
     <ClCompile Include="Src\Scene\pause.cpp" />
     <ClCompile Include="Src\Scene\game.cpp" />
@@ -161,6 +168,7 @@
     <ClInclude Include="Src\Scene\scene.h" />
     <ClInclude Include="Src\Scene\stage.h" />
     <ClInclude Include="Src\Scene\stagedata.h" />
+    <ClInclude Include="Src\Scene\stage4_boss_patterns.h" />
     <ClInclude Include="Src\Scene\title.h" />
     <ClInclude Include="Src\Scene\pause.h" />
     <ClInclude Include="Src\Scene\game.h" />
@@ -181,40 +189,6 @@
       <ShaderModel>5.0</ShaderModel>
       <ObjectFileOutput>$(ProjectDir)Assets\Shaders\%(Filename).cso</ObjectFileOutput>
     </FxCompile>
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="docs\00-开发者的地图.md" />
-    <None Include="docs\01-地基改造.md" />
-    <None Include="docs\02-自机觉醒.md" />
-    <None Include="docs\03-弹幕引擎.md" />
-    <None Include="docs\04-生死与Bomb.md" />
-    <None Include="docs\05-道具与火力.md" />
-    <None Include="docs\06-背景滚动.md" />
-    <None Include="docs\07-道中脚本.md" />
-    <None Include="docs\08-对话系统.md" />
-    <None Include="docs\09-BOSS与符卡.md" />
-    <None Include="docs\10-HUD与演出.md" />
-    <None Include="docs\11-三关流程.md" />
-    <None Include="docs\12-声音的魔法.md" />
-    <None Include="docs\13-产品级打磨.md" />
-    <None Include="docs\14-角色动画与自机系统.md" />
-    <None Include="docs\15-弹幕语法与关卡导演.md" />
-    <None Include="docs\16-现代化流程与可访问性.md" />
-    <None Include="docs\17-视觉基础修正.md" />
-    <None Include="docs\20-曲目信息与BOSS换曲.md" />
-    <None Include="docs\21-BOSS符卡立绘.md" />
-    <None Include="docs\22-角色飞行状态图.md" />
-    <None Include="docs\23-可选云端排行榜.md" />
-    <None Include="docs\24-卡片系统的地基.md" />
-    <None Include="docs\25-三选一的卡片桌.md" />
-    <None Include="docs\26-三个轻量能力.md" />
-    <None Include="docs\27-伤害结算只有一个出口.md" />
-    <None Include="docs\28-防御与Bomb管线.md" />
-    <None Include="docs\29-擦弹能量回路.md" />
-    <None Include="docs\30-被击之前的最后裁决.md" />
-    <None Include="docs\31-卡片系统总验收.md" />
-    <None Include="docs\32-重铸迷你八卦炉.md" />
-    <None Include="docs\35-开场与结局CG.md" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

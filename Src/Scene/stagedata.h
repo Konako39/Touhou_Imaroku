@@ -27,6 +27,6 @@ struct StageInfo
 	const BossDef* boss;
 };
 
-static constexpr int kStageCount = 3;//有多少关
+static constexpr int kStageCount = 4;//有多少关
 
 const StageInfo* StageData_Get(int stage_number);   // 1 ~ kStageCount

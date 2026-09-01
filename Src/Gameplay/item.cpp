@@ -22,13 +22,17 @@ struct Item
 	bool magnet{};		//进入飞向自机状态
 	bool force_magnet{};   // 清弹点不依赖回收线，等待结束后必定吸取
 	float magnet_delay{};  // 大于 0 时停在原位置，倒计时结束后才开始磁吸
+	int point_score_units{ 1 }; // 合并后的清弹点代表多发弹，总分不变
 };
 
 static constexpr int kItemMax{ 4096 + 256 };
 // 这里4096是弹幕转化为奖励的上限 后面用于道具
 static Item g_Items[kItemMax]{};
 static int g_Count{};
-static int g_TexItemId{ TEXTURE_INVALID_ID };
+static int g_TexPowerItem{ TEXTURE_INVALID_ID };
+static int g_TexPointItem{ TEXTURE_INVALID_ID };
+static int g_TexBombItem{ TEXTURE_INVALID_ID };
+static int g_TexLifeItem{ TEXTURE_INVALID_ID };
 static int g_TexCardItem{ TEXTURE_INVALID_ID };
 
 static constexpr float kGravity{ 600.0f };		//重力
@@ -42,28 +46,50 @@ static constexpr float kPocY{ PLAYFIELD_TOP + PLAYFIELD_HEIGHT * 0.25f };
 //Poc线
 
 
-// 每种道具的显示尺寸 + Shot_02 里的原图矩形
-struct ItemVisual { float size; int tx, ty, tw, th; };
+// 每种道具只保留屏幕显示尺寸；图案已拆成独立透明纹理。
+struct ItemVisual { float size; };
 static const ItemVisual kVisual[kItemTypeMax]{
-	{ 30.0f, 128, 0, 128, 128 },  // 小 P：红色图标
-	{ 46.0f, 128, 0, 128, 128 },  // 大 P：同一格放大，一眼分出价值
-	{ 30.0f,   0, 0, 128, 128 },  // 得分点：蓝色图标
-	{ 34.0f, 256, 0, 128, 128 },  // Bomb：绿色图标
-	{ 34.0f, 384, 0, 128, 128 },  // 1up：紫色图标
-	{ 54.0f, 0, 0, 0, 0 },         // Card：卡面图标
+	{ 30.0f },  // 小 P：红色正方形 P
+	{ 46.0f },  // 大 P：同图放大，一眼分出价值
+	{ 30.0f },  // 得分点：蓝色正方形「点」
+	{ 34.0f },  // Bomb：绿色正方形 b
+	{ 34.0f },  // 1up：红色正方形「命」
+	{ 54.0f },  // Card：斜置红色卡片
 };
 
+static int ItemTexture(ItemType type)
+{
+	switch (type) {
+	case kItemPowerSmall:
+	case kItemPowerBig: return g_TexPowerItem;
+	case kItemPoint:    return g_TexPointItem;
+	case kItemBomb:     return g_TexBombItem;
+	case kItemLife:     return g_TexLifeItem;
+	case kItemCard:     return g_TexCardItem;
+	default:            return TEXTURE_INVALID_ID;
+	}
+}
+
 void GameItem_Initialize() {
-	g_TexItemId = Texture_Load(L"Assets/Images/Danmaku/Shot_02.png");
+	g_TexPowerItem = Texture_Load(L"Assets/Images/item/item_power.png");
+	g_TexPointItem = Texture_Load(L"Assets/Images/item/item_point.png");
+	g_TexBombItem = Texture_Load(L"Assets/Images/item/item_bomb.png");
+	g_TexLifeItem = Texture_Load(L"Assets/Images/item/item_life.png");
 	g_TexCardItem = Texture_Load(L"Assets/Images/card/card_item.png");
 	g_Count = 0;
 }
 
 void GameItem_Finalize() {
-	Texture_Release(g_TexItemId);
+	Texture_Release(g_TexPowerItem);
+	Texture_Release(g_TexPointItem);
+	Texture_Release(g_TexBombItem);
+	Texture_Release(g_TexLifeItem);
 	Texture_Release(g_TexCardItem);
+	g_TexPowerItem = TEXTURE_INVALID_ID;
+	g_TexPointItem = TEXTURE_INVALID_ID;
+	g_TexBombItem = TEXTURE_INVALID_ID;
+	g_TexLifeItem = TEXTURE_INVALID_ID;
 	g_TexCardItem = TEXTURE_INVALID_ID;
-	g_TexItemId = TEXTURE_INVALID_ID;
 	g_Count = 0;
 }
 
@@ -80,6 +106,7 @@ void GameItem_Create(ItemType type, float x, float y)
 	it.magnet = false;
 	it.force_magnet = false;
 	it.magnet_delay = 0.0f;
+	it.point_score_units = 1;
 }
 
 void GameItem_CreateScatter(ItemType type, float x, float y, int count) {
@@ -94,10 +121,11 @@ void GameItem_CreateScatter(ItemType type, float x, float y, int count) {
 	}
 }
 
-void GameItem_CreateClearPoint(float x, float y, float delay)
+void GameItem_CreateClearPoint(float x, float y, float delay, int score_units)
 {
+	const int safe_units = std::max(1, score_units);
 	if (g_Count >= kItemMax) {
-		Score_Add(1000); 
+		Score_Add(1000LL * safe_units);
 		// 极端情况，计数超过最大值的情况下直接结算
 		return;
 	}
@@ -108,15 +136,18 @@ void GameItem_CreateClearPoint(float x, float y, float delay)
 	it.vy = 0.0f;
 	it.force_magnet = true;
 	it.magnet_delay = std::max(0.0f, delay);
+	it.point_score_units = safe_units;
 }
 
 //----------入手结算 奖励发放------------
 static void Collect(const Item& it) {
-	Sfx_Play(kSfxItem, 0.4f);
 	switch (it.type) {
-	case kItemPowerSmall: GamePlayer_AddPower(5);  Score_Add(10);    break;
-	case kItemPowerBig:   GamePlayer_AddPower(50); Score_Add(100);   break;
-	case kItemPoint:      Score_Add(1000);                          break;
+	case kItemPowerSmall: Card_OnPowerItemCollected();
+		GamePlayer_AddPower(5);  Score_Add(10);    break;
+	case kItemPowerBig:   Card_OnPowerItemCollected(); 
+		GamePlayer_AddPower(50); Score_Add(100);   break;
+		// 两个Power有卡片的对应事件判断
+	case kItemPoint:      Score_Add(1000LL * it.point_score_units);  break;
 	case kItemBomb:       GamePlayer_AddBomb(1);                     break;
 	case kItemLife:       GamePlayer_AddLife(1);                     break;
 	case kItemCard:		  Card_AddPending(1); Score_Add(5000); break;
@@ -126,6 +157,7 @@ static void Collect(const Item& it) {
 
 void GameItem_Update(float delta_time) {
 	const XMFLOAT2 pc = GamePlayer_GetCenter();
+	bool collected_any = false;
 
 	//---- 磁吸卡片判定 ----
 	const bool global_collect = Card_Has(kCardLuckyBalloon); 
@@ -186,31 +218,27 @@ void GameItem_Update(float delta_time) {
 
 		const bool lost = it.y > PLAYFIELD_BOTTOM + PLAYFIELD_MARGIN;
 
-		if (got) Collect(it);
+		if (got) {
+			Collect(it);
+			collected_any = true;
+		}
+		else if (lost && it.force_magnet && it.type == kItemPoint) {
+			// 玩家死亡期间也不让聚合后的清弹分数丢失。
+			Score_Add(1000LL * it.point_score_units);
+		}
 		if (got || lost) {
 			g_Items[i] = g_Items[--g_Count];
 		}
 	}
+	if (collected_any) Sfx_Play(kSfxItem, 0.4f);
 }
 
 void GameItem_Draw() {
 	for (int i = 0;i < g_Count;++i) {
 		const Item& it = g_Items[i];
-		const ItemVisual& v = kVisual[it.type];	
-		//拿到尺寸和图集坐标
-
-		if (it.type == kItemCard) {
-		Sprite_Draw(g_TexCardItem,
-				it.x - v.size * 0.5f, it.y - v.size * 0.5f,
-				v.size, v.size);
-		}
-		else{
-		Sprite_Draw(g_TexItemId,
-			it.x - v.size * 0.5f, it.y - v.size * 0.5f,   // 中心 → 左上角
-			v.size, v.size,                                // 画到屏幕的大小
-			v.tx, v.ty, v.tw, v.th);                      // 只从 Shot_02 裁这一格
-		}
+		const ItemVisual& v = kVisual[it.type];
+		Sprite_Draw(ItemTexture(it.type),
+			it.x - v.size * 0.5f, it.y - v.size * 0.5f,
+			v.size, v.size);
 	}
-
-
 }

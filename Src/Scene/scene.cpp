@@ -8,6 +8,9 @@
 #include "result.h"
 #include "transition.h"
 #include "cg_scene.h"
+#ifdef _DEBUG
+#include <Windows.h>
+#endif
 
 // 当前正在跑的场景 / 登记好的下一个场景（一开始都是标题）
 static Scene g_CurrentScene{ kTitle };
@@ -17,6 +20,16 @@ static void ApplySceneChange();
 
 void Scene_Initialize()
 {
+#ifdef _DEBUG
+	// 设置该环境变量时，可执行文件直接进入单张 BOSS 符卡预览。
+	wchar_t preview_value[16]{};
+	if (GetEnvironmentVariableW(
+		L"TOUHOU_DEBUG_BOSS_PHASE", preview_value,
+		static_cast<DWORD>(sizeof(preview_value) / sizeof(preview_value[0]))) > 0) {
+		g_CurrentScene = kGame;
+		g_NextScene = kGame;
+	}
+#endif
 	// 只初始化“当前”场景对应的模块
 	switch (g_CurrentScene) {
 	case kTitle: Title_Initialize(); break;

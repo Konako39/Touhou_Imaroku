@@ -4,6 +4,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
 #include <SDKDDKVer.h>
+#include <cwchar>
 
 #include "application.h"
 #include "direct3d.h"
@@ -13,6 +14,28 @@
 // 窗口类名字、标题栏文字（给 Windows 注册窗口用）
 static constexpr char WINDOW_CLASS[] = "SampleGameWindow";
 static constexpr char TITLE[] = "Touhou Imaroku";
+
+// Visual Studio 会把工作目录设在工程根目录，但直接双击 bin/Debug/Sample.exe
+// 时 Windows 会从 exe 所在目录解析相对资源路径。仅在找不到 Assets 时，
+// 从 exe 路径向上回到工程根目录，保证两种启动方式行为一致。
+static void EnsureAssetWorkingDirectory()
+{
+	if (GetFileAttributesW(L"Assets\\Shaders\\shader_vertex_2d.cso") != INVALID_FILE_ATTRIBUTES) {
+		return;
+	}
+
+	wchar_t project_root[MAX_PATH]{};
+	if (GetModuleFileNameW(nullptr, project_root, MAX_PATH) == 0) return;
+	for (int level = 0; level < 3; ++level) {
+		wchar_t* slash = wcsrchr(project_root, L'\\');
+		if (!slash) return;
+		*slash = L'\0';
+	}
+	wchar_t assets_path[MAX_PATH]{};
+	if (swprintf_s(assets_path, L"%s\\Assets", project_root) <= 0) return;
+	if (GetFileAttributesW(assets_path) == INVALID_FILE_ATTRIBUTES) return;
+	SetCurrentDirectoryW(project_root);
+}
 
 
 // 提前声明：WndProc 在文件后面定义，CreateWindow 需要先知道函数地址
@@ -24,6 +47,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
 //-----------------------------------------------------------------------------
 int APIENTRY WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int nCmdShow)
 {
+	EnsureAssetWorkingDirectory();
 	// COM 初始化（加载图片等功能有时会用到）
 	CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 	// 让窗口按显示器 DPI 正确缩放
@@ -70,30 +94,44 @@ int APIENTRY WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE, _In_ LPSTR, _
 		QueryPerformanceCounter(&qpc_prev);//起跑线，作为第一帧的上一帧
 
 		MSG msg{};	//windows消息信箱
-		do {
-			// 有 Windows 消息（点关闭、按键等）就先处理消息 不先处理的话未响应了就
-			if (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE)) {
+		bool running = true;
+		static constexpr int kMaxMessagesPerFrame = 256;
+		while (running) {
+			// 退出消息不能被大量鼠标消息压在队尾。
+			if (PeekMessage(&msg, nullptr, WM_QUIT, WM_QUIT, PM_REMOVE)) break;
+
+			// 每帧最多处理固定数量的消息，保证高轮询率鼠标持续产生 WM_INPUT
+			// 时，游戏 Update/Draw 仍一定能获得执行机会。
+			int handled_messages = 0;
+			while (handled_messages < kMaxMessagesPerFrame
+				&& PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE)) {
+				++handled_messages;
+				if (msg.message == WM_QUIT) {
+					running = false;
+					break;
+				}
 				TranslateMessage(&msg);
 				DispatchMessage(&msg); // 最终会进到 WndProc
-			} else {
-				//delta_time - 上一帧 换算成秒
-				LARGE_INTEGER qpc_now{};//这一帧计数值
-				QueryPerformanceCounter(&qpc_now);//现在的秒表读数
-
-				float delta_time =
-					static_cast<float>(qpc_now.QuadPart - qpc_prev.QuadPart)
-					/ static_cast<float>(qpc_frequency.QuadPart);
-				//分子 过了多少计数/ 分母 每秒多少计数 = 秒
-
-				qpc_prev = qpc_now;
-
-				if (delta_time > 0.1f) delta_time = 0.1f;
-				//卡一下最多过0.1秒而不是真实时间算
-
-				Application_Update(delta_time);
-				Application_Draw();//画出一帧
 			}
-		} while (msg.message != WM_QUIT); // 收到退出消息就结束循环
+			if (!running) break;
+
+			//delta_time - 上一帧 换算成秒
+			LARGE_INTEGER qpc_now{};//这一帧计数值
+			QueryPerformanceCounter(&qpc_now);//现在的秒表读数
+
+			float delta_time =
+				static_cast<float>(qpc_now.QuadPart - qpc_prev.QuadPart)
+				/ static_cast<float>(qpc_frequency.QuadPart);
+			//分子 过了多少计数/ 分母 每秒多少计数 = 秒
+
+			qpc_prev = qpc_now;
+
+			if (delta_time > 0.1f) delta_time = 0.1f;
+			//卡一下最多过0.1秒而不是真实时间算
+
+			Application_Update(delta_time);
+			Application_Draw();//画出一帧
+		}
 	}
 
 	// ----- 4) 无论初始化是否成功，结束前都尝试释放资源 -----
@@ -138,6 +176,13 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 		break;
 
 	case WM_INPUT:
+		Mouse_ProcessMessage(message, wParam, lParam);
+		// 前台 RIM_INPUT 处理完仍须交给 DefWindowProc 做系统清理。
+		if (GET_RAWINPUT_CODE_WPARAM(wParam) == RIM_INPUT) {
+			return DefWindowProc(hWnd, message, wParam, lParam);
+		}
+		return 0;
+
 	case WM_MOUSEMOVE:
 	case WM_LBUTTONDOWN:
 	case WM_LBUTTONUP:

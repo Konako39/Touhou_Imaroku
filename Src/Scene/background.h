@@ -11,3 +11,5 @@ void Background_Draw();
 
 //滚动速度
 void Background_SetScrollSpeed(float far_speed, float near_speed);
+void Background_SetFarTint(float red, float green, float blue, float alpha);
+void Background_SetNearTint(float red, float green, float blue, float alpha);

@@ -53,7 +53,7 @@ static constexpr float kAngleUp{ -kPi * 0.5f }; // 正上方 = -π/2
 static constexpr float kDeg2Rad{ kPi / 180.0f };// 度 到 弧度的换算系数
 
 static int g_Power{ 0 };                        // 火力 0~400
-static constexpr int kPowerMax{ 400 };
+static constexpr int kPowerBaseMax{ 400 };
 
 static float g_FireTimer{ 0.0f };               // 距下次可开火还剩几秒
 
@@ -66,9 +66,11 @@ enum PlayerState {
 };
 static PlayerState g_State{ kStateAlive };
 static float g_StateTimer{ 0.0f };	//当前状态已存活秒数
+static bool g_HitPreventedThisFrame{}; // 卡片挡伤后，忽略本帧余下的复合碰撞
 
 static int g_Lives{ 2 };
 static int g_Bombs{ 3 };
+// 实际会被GamePlayer_ResetRun()函数覆盖
 static bool g_GameOver{false};
 
 static float g_BombTimer{ 0.0f };		//Boom时间计时器
@@ -193,10 +195,18 @@ bool GamePlayer_IsFocus()
 
 int GamePlayer_GetPower() { return g_Power; }
 
+// 计算当前火力上限
+int GamePlayer_GetPowerMax()
+{
+	return kPowerBaseMax + Card_GetPowerMaxBonus();
+}
+
 void GamePlayer_AddPower(int amount)
 {
-	// 加超过 400 停在 400，减到负数停在 0
-	g_Power = std::clamp(g_Power + amount, 0, kPowerMax);
+	const int power_max = GamePlayer_GetPowerMax();            
+	// 每次结算时读取当前真实上限
+	g_Power = std::clamp(g_Power + amount, 0, power_max);      
+	// 增减都限制在 0～当前上限
 }
 
 
@@ -212,14 +222,18 @@ static void Fire()
 	const XMFLOAT2 c = GamePlayer_GetCenter();     // 机体中心
 	const float x = c.x;                           // 水平中心
 	const float y = g_PlayerPosition.y;            // 头顶（左上角的 Y 就是顶边）
-	const int level = 1 + std::min(g_Power / 100, 3);  // Power 0~400 → 等级 1~4
-	// 整数除法：0~99→0, 100~199→1
+
+	const int level_max = Card_Has(kCardSuperFirepower) ? 6 : 4;
+	// 有卡才允许五、六级 改卡数值这里要改！
+	const int level = std::clamp(g_Power / 100 + 1, 1, level_max);
+	// 每 100 Power 升一级
+	// // 整数除法：0~99→0, 100~199→1
 	// min(…, 3) 封顶，Power=400 时也是 3
 	// +1 → 最低 1 级
 
 // ---- 主炮 2 发：任何等级都有 ----
-	GamePlayerBullet_Create(x - 10.0f, y, kAngleUp, 1600.0f, 10);  // 左炮口
-	GamePlayerBullet_Create(x + 10.0f, y, kAngleUp, 1600.0f, 10);  // 右炮口
+	GamePlayerBullet_Create(x - 10.0f, y, kAngleUp, 1600.0f, 8);  // 左炮口
+	GamePlayerBullet_Create(x + 10.0f, y, kAngleUp, 1600.0f, 8);  // 右炮口
 	// 参数依次是：中心x, 中心y, 角度(-π/2=正上), 速度1600px/s
 
 	//僚机开火
@@ -236,16 +250,26 @@ static void Fire()
 		// 每高一级多一对，往两侧铺开，但【角度都是正上】—— 这是"集中"的定义
 		// y + 10/20/30：越外侧的炮口越靠后，视觉上像个箭头，好看
 		if (level >= 2) {
-			GamePlayerBullet_Create(x - 24.0f, y + 10.0f, kAngleUp, 1500.0f, 2);
-			GamePlayerBullet_Create(x + 24.0f, y + 10.0f, kAngleUp, 1500.0f, 2);
+			GamePlayerBullet_Create(x - 24.0f, y + 10.0f, kAngleUp, 1500.0f, 5);
+			GamePlayerBullet_Create(x + 24.0f, y + 10.0f, kAngleUp, 1500.0f, 5);
 		}
 		if (level >= 3) {
-			GamePlayerBullet_Create(x - 38.0f, y + 20.0f, kAngleUp, 1500.0f, 3);
-			GamePlayerBullet_Create(x + 38.0f, y + 20.0f, kAngleUp, 1500.0f, 3);
+			GamePlayerBullet_Create(x - 38.0f, y + 20.0f, kAngleUp, 1500.0f, 4);
+			GamePlayerBullet_Create(x + 38.0f, y + 20.0f, kAngleUp, 1500.0f, 4);
 		}
 		if (level >= 4) {
-			GamePlayerBullet_Create(x - 52.0f, y + 30.0f, kAngleUp, 1500.0f, 3);
-			GamePlayerBullet_Create(x + 52.0f, y + 30.0f, kAngleUp, 1500.0f, 3);
+			GamePlayerBullet_Create(x - 52.0f, y + 30.0f, kAngleUp, 1500.0f, 4);
+			GamePlayerBullet_Create(x + 52.0f, y + 30.0f, kAngleUp, 1500.0f, 4);
+		}
+		if (level >= 5) {
+			// 超级火力第一层：再补一对集中弹
+			GamePlayerBullet_Create(x - 66.0f, y + 40.0f, kAngleUp, 1500.0f, 8); 
+			GamePlayerBullet_Create(x + 66.0f, y + 40.0f, kAngleUp, 1500.0f, 8);
+		}
+		if (level >= 6) {
+			// 超级火力第二层：最外侧再补一对
+			GamePlayerBullet_Create(x - 80.0f, y + 50.0f, kAngleUp, 1500.0f, 8);
+			GamePlayerBullet_Create(x + 80.0f, y + 50.0f, kAngleUp, 1500.0f, 8);
 		}
 	}
 	else {
@@ -253,16 +277,24 @@ static void Fire()
 		const float spread = 12.0f * kDeg2Rad;     // 12 度换成弧度 ≈ 0.209
 		// 位置都在中心，靠角度散开
 		if (level >= 2) {
-			GamePlayerBullet_Create(x, y, kAngleUp - spread, 1500.0f, 2);  // 偏左 12°
-			GamePlayerBullet_Create(x, y, kAngleUp + spread, 1500.0f, 2);  // 偏右 12°
+			GamePlayerBullet_Create(x, y, kAngleUp - spread, 1500.0f, 5);  // 偏左 12°
+			GamePlayerBullet_Create(x, y, kAngleUp + spread, 1500.0f, 5);  // 偏右 12°
 		}
 		if (level >= 3) {
-			GamePlayerBullet_Create(x, y, kAngleUp - spread * 2.0f, 1500.0f, 2);  // 偏 24°
-			GamePlayerBullet_Create(x, y, kAngleUp + spread * 2.0f, 1500.0f, 2);
+			GamePlayerBullet_Create(x, y, kAngleUp - spread * 2.0f, 1500.0f, 3);  // 偏 24°
+			GamePlayerBullet_Create(x, y, kAngleUp + spread * 2.0f, 1500.0f, 3);
 		}
 		if (level >= 4) {
-			GamePlayerBullet_Create(x, y, kAngleUp - spread * 3.0f, 1500.0f, 2);  // 偏 36°
-			GamePlayerBullet_Create(x, y, kAngleUp + spread * 3.0f, 1500.0f, 2);
+			GamePlayerBullet_Create(x, y, kAngleUp - spread * 3.0f, 1500.0f, 4);  // 偏 36°
+			GamePlayerBullet_Create(x, y, kAngleUp + spread * 3.0f, 1500.0f, 4);
+		}
+		if (level >= 5) { // 第五级增加外侧弹
+			GamePlayerBullet_Create(x, y, kAngleUp - spread * 4.0f, 1500.0f, 6);
+			GamePlayerBullet_Create(x, y, kAngleUp + spread * 4.0f, 1500.0f, 6); 
+		}
+		if (level >= 6) { // 第六级增加外侧弹
+			GamePlayerBullet_Create(x, y, kAngleUp - spread * 5.0f, 1500.0f, 7);
+			GamePlayerBullet_Create(x, y, kAngleUp + spread * 5.0f, 1500.0f, 7);
 		}
 	}
 }
@@ -284,6 +316,8 @@ static bool TryBomb() {
 	g_BombTimer = g_BombTotalDuration;
 	g_InvincibleTimer = g_BombTotalDuration;
 	// 无敌与消弹持续期一致
+	Card_OnBombStarted();
+	// 通知卡片系统Bomb了
 
 	Sfx_Play(kSfxBomb); 
 	// 确认成功启动后再播放音效
@@ -341,12 +375,70 @@ void GamePlayer_Finalize()
 	g_TextureId_Option = TEXTURE_INVALID_ID;
 }
 
+static void UpdateMovementInput(float delta_time)
+{
+	// 处理低速键的“按住/切换”两种设置。
+	if (Settings_Get().focus_toggle) {
+		if (InputKeyboard_IsTrigger(KK_LEFTSHIFT)) {
+			g_FocusToggleOn = !g_FocusToggleOn;
+		}
+	}
+	else {
+		g_FocusToggleOn = false;
+	}
+
+	XMFLOAT2 direction{ 0.0f, 0.0f };
+	if (InputKeyboard_IsPress(KK_UP))    direction.y -= 1.0f;
+	if (InputKeyboard_IsPress(KK_DOWN))  direction.y += 1.0f;
+	if (InputKeyboard_IsPress(KK_LEFT))  direction.x -= 1.0f;
+	if (InputKeyboard_IsPress(KK_RIGHT)) direction.x += 1.0f;
+
+	if (direction.x < 0.0f) g_FlightPose = kFlightLeft;
+	else if (direction.x > 0.0f) g_FlightPose = kFlightRight;
+	else g_FlightPose = kFlightNeutral;
+
+	const float speed = GamePlayer_IsFocus() ? kSpeedFocus : kSpeedHigh;
+	XMVECTOR velocity = XMLoadFloat2(&direction);
+	if (XMVectorGetX(XMVector2LengthSq(velocity)) > 0.0f) {
+		velocity = XMVector2Normalize(velocity) * (speed * delta_time);
+		XMStoreFloat2(&g_PlayerPosition,
+			XMLoadFloat2(&g_PlayerPosition) + velocity);
+	}
+
+	if (Card_Has(kCardShuttle)) {
+		if (g_PlayerPosition.x + kSize < PLAYFIELD_LEFT) {
+			g_PlayerPosition.x = PLAYFIELD_RIGHT;
+		}
+		else if (g_PlayerPosition.x > PLAYFIELD_RIGHT) {
+			g_PlayerPosition.x = PLAYFIELD_LEFT - kSize;
+		}
+	}
+	else {
+		g_PlayerPosition.x = std::clamp(
+			g_PlayerPosition.x, PLAYFIELD_LEFT, PLAYFIELD_RIGHT - kSize);
+	}
+
+	g_PlayerPosition.y = std::clamp(
+		g_PlayerPosition.y, PLAYFIELD_TOP, PLAYFIELD_BOTTOM - kSize);
+}
+
+
+static void UpdateOptionFormation(float delta_time)
+{
+	const float option_target = GamePlayer_IsFocus() ? 1.0f : 0.0f;
+	g_OptionBlend += (option_target - g_OptionBlend)
+		* std::min(1.0f, 12.0f * delta_time);
+}
+
+
 void GamePlayer_Update(float delta_time)
 {
+	g_HitPreventedThisFrame = false;
+
 	if (Card_Has(kCardYasha)) { 
 		// 夜叉形态每帧校正，拒绝其他系统把状态改回去
 		g_Lives = 0; // 永远零残机
-		g_Power = kPowerMax; // Power 永远保持MAX
+		g_Power = GamePlayer_GetPowerMax(); // Power 永远保持MAX
 	}
 	//这个逻辑有点狗屎，但这样最方便
 
@@ -357,9 +449,12 @@ void GamePlayer_Update(float delta_time)
 	g_OptionRotation = fmodf(g_OptionRotation + delta_time * 2.4f, 6.2831853f);
 	//-----状态机-----
 	switch (g_State) {
-	case kStateDying:
+	case kStateDying:{
 		//如果进入死亡，但窗口期小于决死并按下X
-		if (g_StateTimer <= kDeathbombWindow && InputKeyboard_IsTrigger(KK_X)) {
+		const float deathbomb_window = 
+			Card_GetDeathbombWindow(kDeathbombWindow); 
+		// 原值交给卡片修正 是否有卡牌上面的函数里进行判断，这里不作判断
+		if (g_StateTimer <= deathbomb_window && InputKeyboard_IsTrigger(KK_X)) {
 			if (TryBomb()) {
 				g_State = kStateAlive;
 				g_StateTimer = 0.0f;	//切到存活重置计时
@@ -385,6 +480,7 @@ void GamePlayer_Update(float delta_time)
 			g_StateTimer = 0.0f;
 			g_InvincibleTimer = kRespawnInvincible;
 		}
+	}
 		return;
 		//死亡演出中，不允许走到下面去，玩家无法操控角色
 	case kStateRespawn:
@@ -400,72 +496,7 @@ void GamePlayer_Update(float delta_time)
 
 	}
 
-	//这里处理是否切换慢行
-	if (Settings_Get().focus_toggle) {
-		if (InputKeyboard_IsTrigger(KK_LEFTSHIFT)) {
-			// 只响应按下瞬间，不响应长按
-			g_FocusToggleOn = !g_FocusToggleOn;
-			// 在开与关之间翻转
-		}
-	}
-	else {
-		g_FocusToggleOn = false; 
-		// 清掉旧的切换记忆
-	}
-
-	// -----玩家行动/Alive和Respawn公用-----
-
-	// ----- 1) 方向键 → 方向向量 -----
-	XMFLOAT2 direction{ 0.0f, 0.0f };
-	if (InputKeyboard_IsPress(KK_UP))    direction.y -= 1.0f;// 减= 上
-	if (InputKeyboard_IsPress(KK_DOWN))  direction.y += 1.0f;
-
-	if (InputKeyboard_IsPress(KK_LEFT))  direction.x -= 1.0f;
-	if (InputKeyboard_IsPress(KK_RIGHT)) direction.x += 1.0f;
-	// 用是 += / -= 而不是 = ：同时按左右会互相抵消成 0
-	if (direction.x < 0.0f) {
-		g_FlightPose = kFlightLeft; 
-	}
-	else if (direction.x > 0.0f) {
-		g_FlightPose = kFlightRight; 
-	}
-	else {
-		g_FlightPose = kFlightNeutral;
-	}
-
-	// ----- 2) Shift 决定速度档位 -----
-	const float speed = GamePlayer_IsFocus() ? kSpeedFocus : kSpeedHigh;
-
-	// ----- 3) 单位化再乘速度-----
-	XMVECTOR velocity = XMLoadFloat2(&direction);            // 转成 SIMD 向量
-	if (XMVectorGetX(XMVector2LengthSq(velocity)) > 0.0f) {  // 长度平方 > 0 = 有按方向键
-		velocity = XMVector2Normalize(velocity) * (speed * delta_time);
-		//         把长度Normalize            再乘上速度
-		XMStoreFloat2(&g_PlayerPosition,
-			XMLoadFloat2(&g_PlayerPosition) + velocity);     // 位置 += 位移
-		//Store 把2存到1里
-	}
-
-	// ----- 4) 限制位置到弹幕区 -----
-	if (Card_Has(kCardShuttle)) {
-		// 穿梭机卡片改变左右边界规则
-		if (g_PlayerPosition.x + kSize < PLAYFIELD_LEFT) {
-			// 整张图已经离开左侧
-			g_PlayerPosition.x = PLAYFIELD_RIGHT; 
-			// 把贴图左边放到右边界，下一帧开始进入
-		}
-		else if (g_PlayerPosition.x > PLAYFIELD_RIGHT) {
-			g_PlayerPosition.x = PLAYFIELD_LEFT - kSize; 
-		}
-	}
-	else {
-		g_PlayerPosition.x = std::clamp(
-			g_PlayerPosition.x, PLAYFIELD_LEFT, PLAYFIELD_RIGHT - kSize);
-	}		// 正常左右不穿逻辑
-
-	g_PlayerPosition.y = std::clamp(
-		g_PlayerPosition.y, PLAYFIELD_TOP, PLAYFIELD_BOTTOM - kSize);
-	// 上下永远不穿屏，避免躲到 HUD 或画框里
+	UpdateMovementInput(delta_time);
 
 	// ----- 5) Z 连射-----
 	g_FireTimer -= delta_time; 
@@ -484,9 +515,7 @@ void GamePlayer_Update(float delta_time)
 	}
 
 	// ----- 7) 僚机控制
-	const float option_target = GamePlayer_IsFocus() ? 1.0f : 0.0f; // Shift 决定目标形态
-	g_OptionBlend += (option_target - g_OptionBlend)   // 朝目标靠近
-		* std::min(1.0f, 12.0f * delta_time);           // 靠近速度时间
+	UpdateOptionFormation(delta_time);
 
 
 
@@ -502,6 +531,16 @@ void GamePlayer_Update(float delta_time)
 	}
 #endif
 }
+
+
+void GamePlayer_UpdateMovementOnly(float delta_time)
+{
+	// 世界时停不推进死亡、无敌、Bomb、射击冷却，也不接受一次性战斗操作。
+	if (g_State == kStateDying || g_GameOver) return;
+	UpdateMovementInput(delta_time);
+	UpdateOptionFormation(delta_time);
+}
+
 
 void GamePlayer_Draw()
 {
@@ -574,9 +613,13 @@ void GamePlayer_Draw()
 }
 
 void GamePlayer_Kill() {
+	if (g_HitPreventedThisFrame) return;
 	if (g_State != kStateAlive) return; //已经在死了/在复活中
 	if (g_InvincibleTimer > 0.0f) return;
-	if (Card_TryPreventPlayerHit()) return; // 因为卡片能力防住了死亡
+	if (Card_TryPreventPlayerHit()) {
+		g_HitPreventedThisFrame = true;
+		return; // 同帧余下的敌弹/敌机/BOSS身体碰撞也一并忽略
+	}
 	Sfx_Play(kSfxPlayerDie);
 
 	g_State = kStateDying;

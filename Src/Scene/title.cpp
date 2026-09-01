@@ -15,6 +15,7 @@
 #include <DirectXMath.h>
 #include <algorithm> 
 #include <cmath> 
+#include <cstdio>
 #include <cwchar> 
 #include "cg_scene.h"
 
@@ -33,6 +34,7 @@ namespace {
 	int g_MainCursor{ 0 };          // 主菜单当前行
 	int g_OptionsCursor{ 0 };       // Options 当前行
 	float g_TitleTime{ 0.0f };      // 动画累计时间
+	long long g_TitleHiScore{ 100000 };
 
 	constexpr int kMainItemCount{ 3 };    // 主菜单共有三项
 	constexpr int kOptionsItemCount{ 6 };  // 设置页面五项设置加一项 BACK
@@ -40,6 +42,18 @@ namespace {
 	constexpr float kMenuY{ 650.0f };      // 主菜单第一行 Y
 	constexpr float kMenuW{ 500.0f };      // 选中底板基准宽度
 	constexpr float kRowH{ 58.0f };        // 相邻菜单行的垂直间距
+
+	void LoadTitleHiScore()
+	{
+		g_TitleHiScore = 100000;
+		FILE* fp = nullptr;
+		if (fopen_s(&fp, "save.dat", "r") != 0 || !fp) return;
+		long long value = 0;
+		if (fscanf_s(fp, "%lld", &value) == 1 && value > 0) {
+			g_TitleHiScore = value;
+		}
+		fclose(fp);
+	}
 
 	int WrapCursor(int value, int count) // 把光标限制为首尾循环
 	{
@@ -65,8 +79,8 @@ namespace {
 			y - 7.0f,
 			kMenuW - 24.0f,
 			50.0f,// 覆盖一行文字高度
-			XMFLOAT4{ 0.30f, 0.20f, 0.48f, 0.78f }); 
-		// 紫色半透明
+			XMFLOAT4{ 0.46f, 0.035f, 0.060f, 0.82f });
+		// 暗红色半透明选中底板
 
 		Font_Draw(
 			L"▶",
@@ -113,8 +127,8 @@ namespace {
 			label, kMenuX + bob, y, 30.0f, label_color);
 		if (value) {
 			Font_Draw(
-				value, kMenuX + 285.0f + bob, y, 28.0f,
-				XMFLOAT4{ 0.88f, 0.9f, 1.0f, 1.0f });
+				value, kMenuX + 360.0f + bob, y, 28.0f,
+				XMFLOAT4{ 0.96f, 0.82f, 0.84f, 1.0f });
 		}
 	}
 
@@ -134,6 +148,7 @@ void Title_Initialize()
 	g_MainCursor = 0;	 // 默认选中第一个
 	g_OptionsCursor = 0; 
 	g_TitleTime = 0.0f;
+	LoadTitleHiScore();
 
 	//放标题曲
 	Sound_PlayBGM(L"Assets/Sounds/bgm_title.wav");
@@ -156,7 +171,7 @@ void Title_Update(float delta_time)
 
 	const bool up = InputKeyboard_IsTrigger(KK_UP);
 	const bool down = InputKeyboard_IsTrigger(KK_DOWN);
-	const bool ok = InputKeyboard_IsTrigger(KK_Z);
+	const bool ok = InputKeyboard_IsTrigger(KK_Z) || InputKeyboard_IsTrigger(KK_ENTER);
 	const bool left = InputKeyboard_IsTrigger(KK_LEFT);
 	const bool right = InputKeyboard_IsTrigger(KK_RIGHT);
 	const bool cancel = InputKeyboard_IsTrigger(KK_X);
@@ -278,8 +293,8 @@ void Title_Draw()
 
 	Sprite_Draw( g_WhiteTexture,0.0f, 0.0f,
 		SCREEN_WIDTH, SCREEN_HEIGHT, 
-		XMFLOAT4{ 0.05f, 0.08f, 0.18f, 0.16f }); 
-	//背景的一个冷色遮罩
+		XMFLOAT4{ 0.14f, 0.018f, 0.028f, 0.18f });
+	// 暗红色背景遮罩
 
 	const float title_float =sinf(g_TitleTime * 1.3f) * 6.0f;
 	//标题文字上下浮动
@@ -305,7 +320,7 @@ void Title_Draw()
 		g_WhiteTexture,   
 		kMenuX - 78.0f, panel_y,
 		kMenuW + 80.0f, panel_h,
-		XMFLOAT4{ 0.04f, 0.03f, 0.10f, 0.68f });
+		XMFLOAT4{ 0.10f, 0.012f, 0.022f, 0.72f });
 
 	//==============
 	//菜单行
@@ -315,6 +330,18 @@ void Title_Draw()
 		DrawMainRow(L"GAME START", 0);
 		DrawMainRow(L"OPTIONS", 1); 
 		DrawMainRow(L"QUIT", 2);
+
+		constexpr float kHiScorePanelY{ kMenuY + 208.0f };
+		Sprite_Draw(
+			g_WhiteTexture,
+			kMenuX - 78.0f, kHiScorePanelY,
+			kMenuW + 80.0f, 68.0f,
+			XMFLOAT4{ 0.10f, 0.012f, 0.022f, 0.72f });
+		Font_Draw(L"HiScore :", kMenuX - 30.0f, kHiScorePanelY + 18.0f,
+			30.0f, XMFLOAT4{ 0.96f, 0.82f, 0.84f, 1.0f });
+		Font_DrawNumber(g_TitleHiScore, 9,
+			kMenuX + 210.0f, kHiScorePanelY + 17.0f,
+			32.0f, XMFLOAT4{ 1.0f, 0.95f, 0.62f, 1.0f });
 		return;  
 	}
 

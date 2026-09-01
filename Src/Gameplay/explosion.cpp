@@ -27,21 +27,28 @@ struct ExplosionInfo
 	int pattern_count;
 	int pattern_column_count_max;
 	float pattern_update_time;
+	int pattern_row_offset;
+	float draw_size;
 };
 
-static constexpr int kExplosionPoolMax{ 128 };
+// 与敌弹池同规格；弹幕出生特效不再另外限制每帧数或同时存在数。
+static constexpr int kExplosionPoolMax{ 8192 };
 static Explosion g_Explosions[kExplosionPoolMax]{};
 static int g_Count{};
-static int g_TextureIds[kExplosionMax]{ TEXTURE_INVALID_ID, TEXTURE_INVALID_ID };
+static int g_TextureIds[kExplosionMax]{
+	TEXTURE_INVALID_ID, TEXTURE_INVALID_ID, TEXTURE_INVALID_ID
+};
 
 static constexpr ExplosionInfo kInfo[kExplosionMax]{
-	{ 64, 64, 14, 14, 0.02f },
-	{ 64, 64, 14, 14, 0.02f },
+	{ 64, 64, 14, 14, 0.02f, 0, 128.0f },
+	{ 64, 64, 14, 14, 0.02f, 0, 128.0f },
+	{ 64, 64, 12, 12, 0.03f, 5,  64.0f },
 };
 
 static const wchar_t* kTextureFiles[kExplosionMax]{
 	L"Assets/Images/BoomFX.png",
 	L"Assets/Images/BoomFX.png",
+	L"Assets/Images/Dan.png",
 };
 
 void GameExplosion_Initialize()
@@ -80,7 +87,8 @@ void GameExplosion_Create(ExplosionType type, float x, float y)
 		kInfo[type].pattern_height,
 		kInfo[type].pattern_count,
 		kInfo[type].pattern_column_count_max,
-		kInfo[type].pattern_update_time);
+		kInfo[type].pattern_update_time,
+		kInfo[type].pattern_row_offset);
 	++g_Count;
 }
 
@@ -101,10 +109,17 @@ void GameExplosion_Update(float delta_time)
 void GameExplosion_Draw()
 {
 	for (int i = 0; i < g_Count; ++i) {
+		const float draw_size = kInfo[g_Explosions[i].type].draw_size;
 		FlipBookAnimation_Draw(
 			g_Explosions[i].flipbook_id,
 			g_Explosions[i].x,
 			g_Explosions[i].y,
-			128.0f, 128.0f);
+			draw_size, draw_size);
 	}
+}
+
+
+int GameExplosion_ActiveCount()
+{
+	return g_Count;
 }

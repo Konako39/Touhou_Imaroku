@@ -16,6 +16,7 @@
 #include "direct3d.h" // 覆盖层需要完整屏幕尺寸
 #include "boss.h"
 #include "settings.h"
+#include "game.h"
 
 
 //================ 卡片参数 ================
@@ -37,7 +38,7 @@ static constexpr float kTimeStopDurationSeconds{ 1.0f }; // 世界冻结时长
 
 static constexpr int kHakkeroNeed{ 200 };                 // 发射所需擦弹数
 static constexpr float kHakkeroDuration{ 4.0f };           // 魔炮总持续时间
-static constexpr float kHakkeroBaseDamagePerSecond{ 350.0f }; // 进入伤害出口前的基础 DPS
+static constexpr float kHakkeroBaseDamagePerSecond{ 400.0f }; // 基础 DPS：三面×3，四面×5
 static constexpr float kHakkeroHitboxWidth{ 360.0f };         // 玩家正前方矩形总宽
 static constexpr int kHakkeroVisualSegments{ 13 };            // 一串辉光由多少段组成
 static constexpr float kHakkeroNearVisualWidth{ 360.0f };     // 玩家附近较窄
@@ -54,6 +55,13 @@ static constexpr float kYashaDamageScale{ 1.20f };        // 夜叉伤害倍率
 static constexpr float kYashaBombExtraSeconds{ 1.0f };    // 夜叉 Bomb 额外时长
 static constexpr float kSuperBombScale{ 2.0f };           // 本关第一枚 Bomb 时长倍率
 
+static constexpr int kSuperPowerBonus{ 200 };             // 超级火力把基础上限增加多少
+static constexpr float kBellDeathbombSeconds{ 0.75f };    // 原 0.3 秒-放宽到 x 秒
+static constexpr float kZakoDamageScale{ 1.30f };         // 非 BOSS 最终伤害乘 1.30
+static constexpr int kGoldenPowerNeed{ 20 };              // 满 Power 后拾取 x 个 P 道具换 1 Boom
+
+static constexpr float kTideDurationSeconds{ 10.0f };     // Bomb 成功后潮汐持续十秒
+static constexpr float kTideMoveScale{ 0.50f };           // 潮汐期间弹幕移速倍速
 
 static bool g_Active[kCardCount]{}; // 每个编号只占一个开关
 static int g_PendingCount{};        // 未激活卡只记录抽取次数
@@ -80,6 +88,8 @@ static float g_TimeStopCooldown{}; // 0 表示本次已经准备好
 static float g_TimeStopRemaining{}; // 大于 0 时世界冻结
 static float g_WrongAnswerTimer{ static_cast<float>(kWrongAnswerInterval) }; // 距离下一次随机标记奖励弹的秒数
 
+static int g_GoldenPowerCount{};    // 已在满 Power 状态额外拾取多少个 P 道具
+static float g_TideRemaining{};     // 大于 0 时，全屏敌弹使用潮汐减速倍率
 
 static CardId g_Choices[3]{ kCardNone, kCardNone, kCardNone }; 
 // 当前摆出的三张卡
@@ -95,23 +105,28 @@ static std::mt19937 g_Rng{ std::random_device{}() };
 
 
 static const CardDefinition kDefinitions[kCardCount]{
-	{ L"追尾",         L"すべての自機弾が敵を追う",               L"Assets/Images/card/card_homing.png",          false }, // 1 追踪
+	{ L"追尾",         L"自機弾が追尾、最終ダメージは50%",           L"Assets/Images/card/card_homing.png",          false }, // 1 追踪
 	{ L"結界防御",     L"二つの陰陽玉が敵弾を防ぐ",               L"Assets/Images/card/card_barrier.png",         false }, // 2 结界防御
-	{ L"無償ボム",     L"各ステージで一回、収得を失わないボム",   L"Assets/Images/card/card_free_bomb.png",       false }, // 3 免费炸弹
-	{ L"魔法障壁",     L"三十秒ごとに一度だけ被弾を防ぐ",         L"Assets/Images/card/card_magic_shield.png",    true  }, // 4 魔法护盾
-	{ L"弾幕充填",     L"百回かすれば敵弾を全消去",               L"Assets/Images/card/card_danmaku_energy.png",  true  }, // 5 弹幕能量
-	{ L"心眼",         L"近くの敵弾を二十五パーセント遅くする",   L"Assets/Images/card/card_minds_eye.png",       false }, // 6 心眼
-	{ L"精神統一",     L"低速中、攻撃力が最大十パーセント上昇",   L"Assets/Images/card/card_focus_power.png",     true  }, // 7 聚精会神
-	{ L"スペル充填",   L"スペル取得で残機とボムを一つ得る",       L"Assets/Images/card/card_spell_energy.png",    false }, // 8 符卡能量
-	{ L"近接魔法使い", L"ボスに近いほど攻撃力が上がる",           L"Assets/Images/card/card_close_magician.png",  false }, // 9 近战魔法使
+	{ L"無償ボム",     L"各面1回、取得を維持したまま無料ボム",     L"Assets/Images/card/card_free_bomb.png",       false }, // 3 免费炸弹
+	{ L"魔法障壁",     L"被弾を一度防ぐ、再展開は30秒後",         L"Assets/Images/card/card_magic_shield.png",    true  }, // 4 魔法护盾
+	{ L"弾幕充填",     L"100かすりで敵弾を得点化して全消去",      L"Assets/Images/card/card_danmaku_energy.png",  true  }, // 5 弹幕能量
+	{ L"心眼",         L"範囲内の敵弾を25%減速",                  L"Assets/Images/card/card_minds_eye.png",       false }, // 6 心眼
+	{ L"精神統一",     L"低速中、毎秒+1%、最大+10%、解除でリセット",L"Assets/Images/card/card_focus_power.png",     true  }, // 7 聚精会神
+	{ L"スペル充填",   L"スペル取得で残機・ボムを各1個得る",      L"Assets/Images/card/card_spell_energy.png",    false }, // 8 符卡能量
+	{ L"近接魔法使い", L"ボスに近いほど攻撃力が上昇、最大+50%",   L"Assets/Images/card/card_close_magician.png",  false }, // 9 近战魔法使
 	{ L"招財風船",     L"どこにいても全アイテムを回収する",       L"Assets/Images/card/card_lucky_balloon.png",   false }, // 10 招财气球
-	{ L"時止め",       L"被弾を防ぎ、一秒だけ世界を止める",       L"Assets/Images/card/card_time_stop.png",       true  }, // 11 时间暂停
-	{ L"ミニ八卦炉",   L"かすりで充填し、超光砲を放つ",           L"Assets/Images/card/card_mini_hakkero.png",    true  }, // 12 迷你八卦炉
-	{ L"誤答",         L"十秒ごとに安全な敵弾を一つ作る",         L"Assets/Images/card/card_wrong_answer.png",    true  }, // 13 错误答案
-	{ L"幸運の護符",   L"かすり時、敵弾を味方に変えることがある", L"Assets/Images/card/card_lucky_charm.png",     false }, // 14 好运护符
+	{ L"時止め",       L"被弾を無効化して1秒停止、再使用は30秒後",L"Assets/Images/card/card_time_stop.png",       true  }, // 11 时间暂停
+	{ L"ミニ八卦炉",   L"200かすり後、Cで4秒間の超光砲",         L"Assets/Images/card/card_mini_hakkero.png",    true  }, // 12 迷你八卦炉
+	{ L"誤答",         L"2秒ごとに安全弾を指定、接触で5万点・全消去",L"Assets/Images/card/card_wrong_answer.png",    true  }, // 13 错误答案
+	{ L"幸運の護符",   L"かすり時12%で敵弾を味方弾に変換",        L"Assets/Images/card/card_lucky_charm.png",     false }, // 14 好运护符
 	{ L"シャトル",     L"左右の画面端を通り抜けられる",           L"Assets/Images/card/card_shuttle.png",         false }, // 15 穿梭机
-	{ L"夜叉形態",     L"残機ゼロ・最大火力・攻撃力上昇",         L"Assets/Images/card/card_yasha.png",           false }, // 16 夜叉形态
-	{ L"超ボム",       L"各ステージ最初のボム時間が二倍",         L"Assets/Images/card/card_super_bomb.png",      false }, // 17 超级炸弹
+	{ L"夜叉形態",     L"残機0・最大Power・攻撃+20%・ボム+1秒",   L"Assets/Images/card/card_yasha.png",           false }, // 16 夜叉形态
+	{ L"超ボム",       L"各面最初のボム持続時間が2倍",            L"Assets/Images/card/card_super_bomb.png",      false }, // 17 超级炸弹
+	{ L"超火力",	   L"Power上限+200、第5・第6段階を解放",       L"Assets/Images/card/card_super_firepower.png",false },// 18 超级火力
+	{ L"破魔鈴",	   L"決死ボムの受付時間を0.75秒に延長",	  L"Assets/Images/card/card_exorcism_bell.png",false },	   // 19 破魔铃
+	{ L"雑魚退散",	   L"ボス以外へのダメージ+30%",              L"Assets/Images/card/card_zako_buster.png",	  false }, // 20 杂鱼退散
+	{ L"黄金幻想",	   L"最大PowerでPを20個拾うとボム+1",        L"Assets/Images/card/card_golden_fantasy.png",	  true },
+	{ L"潮汐",		   L"ボム後10秒間、すべての敵弾速度を50%にする",L"Assets/Images/card/card_tide.png",	  true },	       // 22 潮汐
 };
 
 void Card_Initialize()
@@ -162,6 +177,10 @@ void Card_ResetRun()
 	g_WrongAnswerTimer = static_cast<float>(kWrongAnswerInterval);
 	g_HakkeroFrameBaseDamage = 0;
 	g_HakkeroDamageRemainder = 0.0f;
+	g_GoldenPowerCount = 0; 
+	// 新局不继承上一局收集的溢出 Power
+	g_TideRemaining = 0.0f; 
+	// 新局不继承上一局 Bomb 的减速时间
 }
 
 void Card_BeginStage() 
@@ -180,6 +199,9 @@ void Card_BeginStage()
 
 	g_HakkeroFrameBaseDamage = 0;
 	g_HakkeroDamageRemainder = 0.0f;
+
+	g_TideRemaining = 0.0f; 
+	// 清掉上一关的潮汐计数
 
 }
 
@@ -314,8 +336,7 @@ static void StartHakkero()
 
 void Card_UpdateAbilities(float dt)
 {
-	g_AbilityTime += dt;
-
+	const bool world_was_stopped = Card_IsTimeStopped();
 	if (g_TimeStopRemaining > 0.0f) {
 		g_TimeStopRemaining = std::max(0.0f, g_TimeStopRemaining - dt); 
 		// 时停 一秒后归零
@@ -325,14 +346,25 @@ void Card_UpdateAbilities(float dt)
 		// 三十秒后准备好
 	}
 
-	if (!Card_IsTimeStopped() && Card_Has(kCardWrongAnswer)) {
-		// 世界冻结时标记计时也冻结
+	// 时停只推进自身的结束/冷却时钟。其余作用于世界的能力与输入全部冻结，
+	// 避免潮汐或八卦炉白白消耗，也避免在灰幕期间按 C/V 偷跑演出。
+	g_HakkeroFrameBaseDamage = 0;
+	if (world_was_stopped) return;
+
+	g_AbilityTime += dt;
+
+	if (g_TideRemaining > 0.0f) {
+		g_TideRemaining = std::max(0.0f, g_TideRemaining - dt);
+	}
+	// 潮汐减速计时
+
+	if (Card_Has(kCardWrongAnswer)) {
 		g_WrongAnswerTimer -= dt;
 		if (g_WrongAnswerTimer <= 0.0f) { 
-			// 到达十秒节点
+			// 到达生成节点
 			Danmaku_MarkRandomWrongAnswer(); // 当下没弹时跳过
 			g_WrongAnswerTimer += static_cast<float>(kWrongAnswerInterval); 
-			// 用加法保留多出来的小数 而非设置为10 不然有误差
+			// 用加法保留多出来的小数，避免直接重置造成计时误差
 		}
 	}
 
@@ -355,12 +387,15 @@ void Card_UpdateAbilities(float dt)
 		// 松开低速或没有卡都立刻清零
 	}
 
-	// 每帧先清零。没有发射时，Game 层读到的伤害一定是 0。
-	g_HakkeroFrameBaseDamage = 0;
 	if (g_HakkeroBeamTime > 0.0f) {
 		const float active_dt = std::min(dt, g_HakkeroBeamTime);
+		const int current_stage = Game_GetCurrentStage();
+		const bool is_stage_four = current_stage == 4;
+		const bool is_stage_three = current_stage == 3;
+		const float stage_damage_scale =
+			is_stage_four ? 5.0f : (is_stage_three ? 3.0f : 1.0f);
 		const float exact_damage =
-			kHakkeroBaseDamagePerSecond * active_dt
+			kHakkeroBaseDamagePerSecond * stage_damage_scale * active_dt
 			+ g_HakkeroDamageRemainder;
 
 		g_HakkeroFrameBaseDamage =
@@ -451,6 +486,8 @@ int Card_ApplyOutgoingDamage(
 
 	if (Card_Has(kCardYasha)) multiplier *= kYashaDamageScale;
 	// 夜叉形态固定再乘 20%
+	if (!target_is_boss && Card_Has(kCardZakoBuster))multiplier *= kZakoDamageScale;
+	// 杂鱼退散固定再乘 30%（非boss）
 
 	const float exact = base_damage * multiplier + g_DamageRemainder;
 	// 带回旧尾数
@@ -479,6 +516,10 @@ float Card_GetProgress(CardId id)
 	// 时停冷却计时，满条可触发
 	if (id == kCardWrongAnswer) return 1.0f - g_WrongAnswerTimer / static_cast<float>(kWrongAnswerInterval); 
 	// 错误答案的奖励弹 满时生成标记
+	if (id == kCardGoldenFantasy) return g_GoldenPowerCount / static_cast<float>(kGoldenPowerNeed); 
+	// 满 Power 后拾取 x 个 P 道具换 1 Boom
+	if (id == kCardTide) return g_TideRemaining / kTideDurationSeconds;
+	// 潮汐减速剩余时间，满条表示正在减速
 
 	return 0.0f;
 }
@@ -539,18 +580,29 @@ bool Card_TryPreventPlayerHit()
 }
 
 float Card_GetEnemyBulletMoveScale(float x, float y)
-// 只返回这一帧的移动倍率
+// 只返回这一帧弹幕的移动倍率
 {
-	if (!Card_Has(kCardMindsEye)) return 1.0f;
+	float scale = 1.0f;
+	// 没有任何减速卡时保持原速
 
-	const DirectX::XMFLOAT2 player = GamePlayer_GetCenter();
-	// 读取自机中心
+	if (Card_Has(kCardTide) && g_TideRemaining > 0.0f) {
+		// 潮汐减速
+		scale *= kTideMoveScale;
+	}
+	if (Card_Has(kCardMindsEye)) { 
+		// 心眼
+		const DirectX::XMFLOAT2 player = GamePlayer_GetCenter();
+		const float dx = x - player.x;
+		const float dy = y - player.y;
+		const float radius = kMindsEyeRadius;
+		// 使用卡的作用半径
+		if (dx * dx + dy * dy <= radius * radius) {
+			// 在作用范围内
+			scale *= kMindsEyeMoveScale;
+		}
+	}
 
-	const float dx = x - player.x; // 敌弹到自机的水平差
-	const float dy = y - player.y; // 敌弹到自机的垂直差
-	const float radius = kMindsEyeRadius; // 弹幕减慢生效范围
-
-	return dx * dx + dy * dy <= radius * radius ? kMindsEyeMoveScale : 1.0f; // 圈内慢 25%
+	return scale;
 }
 
 bool Card_TryUseFreeBomb()
@@ -676,20 +728,20 @@ void Card_DrawWorld()
 				const float x = player.x + wave;
 
 				DrawHakkeroGlowDisc(x, y, width,
-					XMFLOAT4{ 1.00f, 0.12f, 0.34f, 0.075f * envelope });
+					XMFLOAT4{ 1.00f, 1.00f, 1.00f, 0.075f * envelope });
 				DrawHakkeroGlowDisc(x, y, width * 0.78f,
-					XMFLOAT4{ 1.00f, 0.48f, 0.06f, 0.13f * envelope });
+					XMFLOAT4{ 1.00f, 1.00f, 1.00f, 0.13f * envelope });
 				DrawHakkeroGlowDisc(x, y, width * 0.56f,
-					XMFLOAT4{ 1.00f, 0.88f, 0.34f, 0.24f * envelope });
+					XMFLOAT4{ 1.00f, 1.00f, 1.00f, 0.24f * envelope });
 				DrawHakkeroGlowDisc(x, y, width * 0.30f,
-					XMFLOAT4{ 1.00f, 0.98f, 0.88f, 0.40f * envelope });
+					XMFLOAT4{ 1.00f, 1.00f, 1.00f, 0.40f * envelope });
 			}
 
 			const float muzzle = kHakkeroNearVisualWidth * flicker;
 			DrawHakkeroGlowDisc(player.x, player.y, muzzle,
-				XMFLOAT4{ 1.00f, 0.34f, 0.16f, 0.20f * envelope });
+				XMFLOAT4{ 1.00f, 1.00f, 1.00f, 0.20f * envelope });
 			DrawHakkeroGlowDisc(player.x, player.y, muzzle * 0.58f,
-				XMFLOAT4{ 1.00f, 0.98f, 0.88f, 0.78f * envelope });
+				XMFLOAT4{ 1.00f, 1.00f, 1.00f, 0.78f * envelope });
 	}
 
 }
@@ -730,14 +782,12 @@ void Card_DrawScreenOverlay()
 {
 	using DirectX::XMFLOAT4;
 
+	// timestop 绘制时停 时间停止的地方 遮罩
 	if (Card_IsTimeStopped()) {
 		Sprite_Draw(g_WhiteOverlay, 0.0f, 0.0f, SCREEN_WIDTH, SCREEN_HEIGHT,
 			XMFLOAT4{ 0.72f, 0.72f, 0.72f, 0.18f });
 		Sprite_Draw(g_WhiteOverlay, 0.0f, 0.0f, SCREEN_WIDTH, SCREEN_HEIGHT,
 			XMFLOAT4{ 0.02f, 0.02f, 0.03f, 0.46f });
-		Font_Draw(L"TIME STOP", PLAYFIELD_CENTER_X - 125.0f,
-			PLAYFIELD_CENTER_Y - 40.0f, 42.0f,
-			XMFLOAT4{ 0.96f, 0.96f, 1.0f, 0.92f });
 	}
 
 	if (Card_IsHakkeroFiring()) {
@@ -755,7 +805,7 @@ void Card_DrawScreenOverlay()
 
 		Sprite_Draw(g_WhiteOverlay,
 			0.0f, 0.0f, SCREEN_WIDTH, SCREEN_HEIGHT,
-			XMFLOAT4{ 1.0f, 0.86f, 0.62f, alpha });
+			XMFLOAT4{ 1.0f, 1.0f, 1.0f, alpha });
 	}
 
 }
@@ -781,4 +831,39 @@ bool Card_HakkeroHits(const CollisionCircle& target)
 		&& target.y + target.radius >= top
 		&& target.y - target.radius <= bottom;
 	// 计算八卦炉的伤害碰撞范围 高度就是屏幕高度
+}
+
+int Card_GetPowerMaxBonus()
+{
+	return Card_Has(kCardSuperFirepower) ? kSuperPowerBonus : 0;
+	// 有卡 +火力上限，没卡 +0
+}
+
+float Card_GetDeathbombWindow(float base_time)
+{
+	if (!Card_Has(kCardExorcismBell)) return base_time;
+
+	return std::max(base_time, kBellDeathbombSeconds); 
+	// 有卡时放宽
+}
+
+void Card_OnPowerItemCollected()
+{
+	if (!Card_Has(kCardGoldenFantasy)) return;
+	if (GamePlayer_GetPower() < GamePlayer_GetPowerMax()) return;
+
+	++g_GoldenPowerCount;
+	// 一枚道具记一次
+	if (g_GoldenPowerCount < kGoldenPowerNeed) return;
+	// 未满 20，继续积累
+
+	g_GoldenPowerCount -= kGoldenPowerNeed; 
+	GamePlayer_AddBomb(1);
+}
+
+void Card_OnBombStarted()
+{
+	if (!Card_Has(kCardTide)) return;  
+	g_TideRemaining = kTideDurationSeconds; 
+	// 每次成功 Bomb 都把持续时间刷新为十秒
 }

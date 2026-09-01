@@ -403,6 +403,10 @@ bool Keyboard_IsKeyUp(Keyboard_Keys key);
 // キーボードの現在の状態を取得する
 const Keyboard_State* Keyboard_GetState(void);
 
+// 取走自上次更新以来发生过的按下沿。即使按下和松开都落在同一游戏帧，
+// 也不会丢失菜单确认或调试快捷键。
+void Keyboard_ConsumePressed(Keyboard_State* pState);
+
 // キーボードの状態からキー毎の状態を取得する
 bool Keyboard_IsKeyDown(Keyboard_Keys key, const Keyboard_State* pState);
 bool Keyboard_IsKeyUp(Keyboard_Keys key, const Keyboard_State* pState);
