@@ -162,6 +162,7 @@
     <ClInclude Include="Src\Animation\animationFlip.h" />
     <ClInclude Include="Src\Collision\collision.h" />
     <ClInclude Include="Src\Collision\DEBUG.h" />
+    <ClInclude Include="Src\Main\resource.h" />
     <ClInclude Include="Src\Scene\background.h" />
     <ClInclude Include="Src\Scene\cg_scene.h" />
     <ClInclude Include="Src\Scene\result.h" />
@@ -189,6 +190,12 @@
       <ShaderModel>5.0</ShaderModel>
       <ObjectFileOutput>$(ProjectDir)Assets\Shaders\%(Filename).cso</ObjectFileOutput>
     </FxCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="Src\Main\Touhou_Imaroku.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="README.md" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

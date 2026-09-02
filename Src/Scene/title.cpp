@@ -45,7 +45,7 @@ namespace {
 
 	void LoadTitleHiScore()
 	{
-		g_TitleHiScore = 100000;
+		g_TitleHiScore = 000000;
 		FILE* fp = nullptr;
 		if (fopen_s(&fp, "save.dat", "r") != 0 || !fp) return;
 		long long value = 0;
@@ -342,7 +342,26 @@ void Title_Draw()
 		Font_DrawNumber(g_TitleHiScore, 9,
 			kMenuX + 210.0f, kHiScorePanelY + 17.0f,
 			32.0f, XMFLOAT4{ 1.0f, 0.95f, 0.62f, 1.0f });
-		return;  
+
+		constexpr float kTutorialPanelY{ kHiScorePanelY + 68.0f };
+		constexpr float kTutorialPanelW{ kMenuW + 320.0f };
+		constexpr float kTutorialPanelH{ 104.0f };
+		constexpr float kTutorialFontH{ 25.0f };
+		constexpr float kTutorialTextY{ kTutorialPanelY + 14.0f };
+		constexpr float kTutorialLineH{ 40.0f };
+		Sprite_Draw(
+			g_WhiteTexture,
+			kMenuX - 78.0f, kTutorialPanelY,
+			kTutorialPanelW, kTutorialPanelH,
+			XMFLOAT4{ 0.10f, 0.012f, 0.022f, 0.72f });
+		Font_Draw(L"操作説明：移動：WASD 攻撃J Bomb：K 特殊スキル：L ",
+			kMenuX - 30.0f, kTutorialTextY,
+			kTutorialFontH, XMFLOAT4{ 0.96f, 0.82f, 0.84f, 1.0f });
+		Font_Draw(L"操作説明：移動：↑↓←→ 攻撃Z Bomb：X 特殊スキル：C ",
+			kMenuX - 30.0f, kTutorialTextY + kTutorialLineH,
+			kTutorialFontH, XMFLOAT4{ 0.96f, 0.82f, 0.84f, 1.0f });
+
+		return;
 	}
 
 	const Settings& settings = Settings_Get();

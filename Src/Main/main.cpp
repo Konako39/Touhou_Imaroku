@@ -1,6 +1,11 @@
 //=============================================================================
 // main.cpp —— 程序入口（Windows 从这里开始跑）
 //=============================================================================
+
+// 这里的窗口自适应实现是：Direct3D Viewport 等比例缩放
+// 也就是向下缩放会变成原来的可能是66%
+
+
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
 #include <SDKDDKVer.h>
@@ -11,9 +16,16 @@
 #include "keyboard.h"
 #include "mouse.h"
 
+#include "resource.h" // Icon图标
+
 // 窗口类名字、标题栏文字（给 Windows 注册窗口用）
 static constexpr char WINDOW_CLASS[] = "SampleGameWindow";
 static constexpr char TITLE[] = "Touhou Imaroku";
+
+static constexpr DWORD WINDOW_STYLE = WS_OVERLAPPEDWINDOW;
+
+static constexpr int DEFAULT_WINDOW_WIDTH = 2560;
+static constexpr int DEFAULT_WINDOW_HEIGHT = 1440;
 
 // Visual Studio 会把工作目录设在工程根目录，但直接双击 bin/Debug/Sample.exe
 // 时 Windows 会从 exe 所在目录解析相对资源路径。仅在找不到 Assets 时，
@@ -59,26 +71,32 @@ int APIENTRY WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE, _In_ LPSTR, _
 	wcex.style = CS_HREDRAW | CS_VREDRAW;   // 窗口尺寸变化时重画
 	wcex.lpfnWndProc = WndProc;             // 消息回调函数
 	wcex.hInstance = hInstance;
-	wcex.hIcon = LoadIcon(hInstance, IDI_APPLICATION);
-	wcex.hCursor = LoadCursor(nullptr, IDC_ARROW);
+	wcex.hIcon = LoadIconW(hInstance, MAKEINTRESOURCEW(IDI_APP_ICON)); // Icon
+	wcex.hCursor = LoadCursor(nullptr, IDC_ARROW); // Cursor
 	wcex.hbrBackground = CreateSolidBrush(RGB(0, 0, 0));
 	wcex.lpszClassName = WINDOW_CLASS;
-	wcex.hIconSm = LoadIcon(wcex.hInstance, IDI_APPLICATION);
+	wcex.hIconSm = LoadIconW(hInstance, MAKEINTRESOURCEW(IDI_APP_ICON));
 	RegisterClassEx(&wcex);
 
 	// ----- 2) 按“客户区 = 游戏分辨率”算出整窗外框大小，并居中 -----
-	RECT window_rect{ 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT };
+	// 这里另设了初始窗口大小，原本的不要动 因为其游戏窗口用的是基于之前的
+	RECT window_rect{ 0, 0, DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT };
+
 	// 去掉可拉伸边框和最大化按钮（固定窗口大小）
-	AdjustWindowRect(&window_rect, WS_OVERLAPPEDWINDOW & ~(WS_THICKFRAME | WS_MAXIMIZEBOX), FALSE);
+	// ↑ 更改
+	// 这里改为可以控制窗口大小
+	AdjustWindowRect(&window_rect, WINDOW_STYLE, FALSE);
 
 	const int window_width = window_rect.right - window_rect.left;
 	const int window_height = window_rect.bottom - window_rect.top;
 	const int window_x = (GetSystemMetrics(SM_CXSCREEN) - window_width) / 2;
 	const int window_y = (GetSystemMetrics(SM_CYSCREEN) - window_height) / 2;
 
+
+
 	HWND hWnd = CreateWindow(
 		WINDOW_CLASS, TITLE,
-		WS_OVERLAPPEDWINDOW & ~(WS_THICKFRAME | WS_MAXIMIZEBOX),
+		WINDOW_STYLE,
 		window_x, window_y, window_width, window_height,
 		nullptr, nullptr, hInstance, nullptr);
 
@@ -152,7 +170,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 
 	case WM_CLOSE:
 		// 点叉号或 Escape 触发关闭时，先弹确认框
-		if (MessageBoxA(hWnd, "Close window?", "Confirm", MB_OKCANCEL | MB_ICONQUESTION) == IDOK) {
+		if (MessageBoxA(hWnd, "Close game?", "Close", MB_OKCANCEL | MB_ICONQUESTION) == IDOK) {
 			DestroyWindow(hWnd);
 		}
 		break;
@@ -162,6 +180,22 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 		Mouse_ProcessMessage(message, wParam, lParam);
 		Keyboard_ProcessMessage(message, wParam, lParam);
 		break;
+
+
+	// 自适应窗口大小 获取当前窗口size
+	case WM_SIZE:
+	{
+		// 最小化时宽高为 0，不能重建交换链
+		if (wParam == SIZE_MINIMIZED) {
+			return 0;
+		}
+
+		const unsigned int width = LOWORD(lParam);
+		const unsigned int height = HIWORD(lParam);
+
+		Direct3D_Resize(width, height);
+		return 0;
+	}
 
 	case WM_KEYDOWN:
 		// ESC → 走“关闭窗口”流程（会弹出确认框）

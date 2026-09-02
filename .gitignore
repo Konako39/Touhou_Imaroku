@@ -5,6 +5,7 @@ obj/
 *.suo
 *.sdf
 *.opensdf
+*.aps
 .vs/
 x64/
 x86/

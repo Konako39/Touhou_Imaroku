@@ -13,6 +13,33 @@ static Keyboard_State gTriggerKeyState = {}; // 两次 Update 之间发生过的
 static float gKeyRepeatTimer[KEY_MAX] = {};          // 这颗键按了多久（秒）
 static int gKeyRepeatTriggerCount[KEY_MAX] = {};     // 连发已经触发了几次
 
+// 为原有操作键补充一套等价按键。映射只在查询原操作键时生效，
+// 因此现有游戏逻辑不需要逐个修改。
+static Keyboard_Keys GetAlternateKey(Keyboard_Keys key)
+{
+    switch (key)
+    {
+    case KK_UP:    return KK_W;
+    case KK_DOWN:  return KK_S;
+    case KK_LEFT:  return KK_A;
+    case KK_RIGHT: return KK_D;
+    case KK_Z:     return KK_J;
+    case KK_X:     return KK_K;
+    case KK_C:     return KK_L;
+    default:       return KK_NONE;
+    }
+}
+
+static bool IsKeyDownWithAlternate(
+    Keyboard_Keys key,
+    const Keyboard_State* state)
+{
+    if (Keyboard_IsKeyDown(key, state)) return true;
+
+    const Keyboard_Keys alternate = GetAlternateKey(key);
+    return alternate != KK_NONE && Keyboard_IsKeyDown(alternate, state);
+}
+
 void InputKeyboard_Initialize(void)
 {
     Keyboard_Reset();
@@ -48,24 +75,27 @@ void InputKeyboard_Update(float delta_time)
 
 bool InputKeyboard_IsPress(Keyboard_Keys key)
 {
-    return Keyboard_IsKeyDown(key, &gCurrKeyState);
+    return IsKeyDownWithAlternate(key, &gCurrKeyState);
 }
 
 bool InputKeyboard_IsTrigger(Keyboard_Keys key)
 {
     // Trigger 只相信真实 WM_KEYDOWN 锁存。回焦同步可以恢复 held state，
     // 但不会因此制造 X/Enter 等一次性操作。
-    return Keyboard_IsKeyDown(key, &gTriggerKeyState);
+    return IsKeyDownWithAlternate(key, &gTriggerKeyState);
 }
 
 bool InputKeyboard_IsRelease(Keyboard_Keys key)
 {
-    bool prev = Keyboard_IsKeyDown(key, &gPrevKeyState);
-    bool curr = Keyboard_IsKeyDown(key, &gCurrKeyState);
+    bool prev = IsKeyDownWithAlternate(key, &gPrevKeyState);
+    bool curr = IsKeyDownWithAlternate(key, &gCurrKeyState);
     return (prev && !curr);
 }
 
-bool InputKeyboard_IsRepeat(Keyboard_Keys key, float delaySeconds, float intervalSeconds)
+static bool IsRepeatForSingleKey(
+    Keyboard_Keys key,
+    float delaySeconds,
+    float intervalSeconds)
 {
     int idx = static_cast<int>(key);
     if (idx < 0 || idx >= KEY_MAX) { return false; }
@@ -94,4 +124,16 @@ bool InputKeyboard_IsRepeat(Keyboard_Keys key, float delaySeconds, float interva
     }
 
     return false;
+}
+
+bool InputKeyboard_IsRepeat(Keyboard_Keys key, float delaySeconds, float intervalSeconds)
+{
+    const bool primaryRepeated =
+        IsRepeatForSingleKey(key, delaySeconds, intervalSeconds);
+
+    const Keyboard_Keys alternate = GetAlternateKey(key);
+    const bool alternateRepeated = alternate != KK_NONE
+        && IsRepeatForSingleKey(alternate, delaySeconds, intervalSeconds);
+
+    return primaryRepeated || alternateRepeated;
 }

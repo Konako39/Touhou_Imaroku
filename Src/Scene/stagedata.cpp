@@ -25,7 +25,7 @@ static const wchar_t* kReimuFiles[]{
 //============================ 第一面 ============================
 
 static const DialogueLine kStage1Opening[]{
-	{ kSideLeft, 0, L"博麗霊夢", L"あ～つ～い～……。" },
+	{ kSideLeft, 0, L"博麗霊夢", L"あ～つ～い～……" },
 	{ kSideLeft, 1, L"博麗霊夢", L"これは普通じゃないわね。やっぱり何かある。" },
 	{ kSideLeft, 0, L"博麗霊夢", L"どこへ向かえばいいか分からないけど……。" },
 	{ kSideLeft, 0, L"博麗霊夢", L"まずは手掛かりとカードを集めましょう。" }, };
@@ -151,7 +151,7 @@ static void Stage1BossSpell2(float x, float y, float t, float dt)
 static const BossPhase kStage1BossPhases[]{
 	{ nullptr,                 3200, 30.0f,      0, Stage1BossNonspell1 },
 	{ L"魔符「星屑の散華」",   3800, 45.0f, 100000, Stage1BossSpell1    },
-	{ L"「スペルカードって……こうやるんだよね？」開花の呪い",
+	{ L"スペルカードって……こうやるんだよね？「開花の呪い」",
 	  4200, 50.0f, 1000, Stage1BossSpell2 },
 };
 
@@ -341,9 +341,9 @@ static const BossPhase kStage2BossPhases[]{
 	{ nullptr,                 2600, 30.0f,      0, Stage2BossNonspell1 },
 	{ L"冥符「混沌世界」",     3800, 45.0f, 200000, Stage2BossSpell1 },
 	{ nullptr,                 3800, 35.0f,      0, Stage2BossNonspell2 },
-	{ L"剣符「蒼月一閃」",     4000, 45.0f, 220000, Stage2BossSpell2 },
-	{ L"魔操「蒼翼人形」",     2000, 19.0f, 240000, Stage2BossSpell3 },
-	{ L"禁忌「地獄投影」",     4800, 50.0f, 260000, Stage2BossSpell4 },
+	{ L"剣符「蒼月一閃」",     4500, 45.0f, 220000, Stage2BossSpell2 },
+	{ L"魔操「蒼翼人形」",     3000, 19.0f, 240000, Stage2BossSpell3 },
+	{ L"禁忌「地獄投影」",     5800, 50.0f, 260000, Stage2BossSpell4 },
 };
 static const wchar_t* kBoss2Files[]{
 	L"Assets/Images/Character/2DBOSS_AotsukiRin/Aotsuki_Normal.png",
@@ -355,7 +355,7 @@ static const DialogueLine kStage2Pre[]{
 	{ kSideRight, 0, L"？？？",      L"わけにはいかない。" },
 	{ kSideLeft,  1, L"博麗霊夢", L"つまり、暑さの元凶は" },
 	{ kSideLeft,  1, L"博麗霊夢", L"この先にいるってことね？" },
-	{ kSideRight, 0, L"？？？",      L"……。" },
+	{ kSideRight, 0, L"？？？",      L"……？！" },
 	{ kSideRight, 1, L"？？？",      L"EMOほど甘く見ないことね。" },
 	{ kSideLeft,  0, L"博麗霊夢", L"まず名乗るべきじゃないの？" },
 	{ kSideRight, 0, L"蒼月 凛",  L"……蒼月 凛。" },
@@ -374,8 +374,8 @@ static const DialogueLine kStage2Pre[]{
 	{ kSideLeft,  1, L"博麗霊夢", L"全然話を聞いてないじゃない。" },
 };
 static const DialogueLine kStage2Post[]{
-	{ kSideRight, 1, L"蒼月 凛",  L"うぅ……。" },
-	{ kSideLeft,  0, L"博麗霊夢", L"怪しい洞窟、発見～。" },
+	{ kSideRight, 1, L"蒼月 凛",  L"うぅ……" },
+	{ kSideLeft,  0, L"博麗霊夢", L"怪しい洞窟、発見～" },
 };
 static const DialogueScript kStage2PreScript{
 	kReimuFiles, 2, kBoss2Files, 2, kStage2Pre,
@@ -1157,7 +1157,7 @@ static void Stage3BossSpell6(float x, float y, float t, float dt)
 }
 
 static const DialogueLine kStage3Opening[]{
-	{ kSideLeft, 0, L"博麗霊夢", L"どんどん暑くなっていくわね……。" },
+	{ kSideLeft, 0, L"博麗霊夢", L"どんどん暑くなっていくわね……" },
 	{ kSideLeft, 0, L"博麗霊夢", L"ここって、元からこんな場所だったかしら？" },
 };
 
@@ -1175,18 +1175,18 @@ static const BossPhase kStage3BossPhases[]{
 	{ L"呪符「地獄投影・特異型」",   15100, 70.0f, 340000, Stage3BossSpell2 },
 	{ L"呪符「瑠璃光の回廊」",       13200, 70.0f, 380000, Stage3BossSpell3 },
 	{ L"散符「虹彩の驟雨」",         13400, 70.0f, 420000, Stage3BossSpell4 },
-	{ L"結界「凶鬼絞殺陣」",         13600, 55.0f, 460000, Stage3BossSpell5 },
-	{ L"禁忌「命を熔かす炉心」",     13200, 55.0f, 600000, Stage3BossSpell6 },
+	{ L"結界「凶鬼絞殺陣」",         15600, 55.0f, 460000, Stage3BossSpell5 },
+	{ L"禁忌「命を熔かす炉心」",     15200, 55.0f, 600000, Stage3BossSpell6 },
 };
 static const wchar_t* kBoss3Files[]{
 	L"Assets/Images/Character/3BOSS_Tsuzuruki/Tsuzuruki_Normal.png",
 	L"Assets/Images/Character/3BOSS_Tsuzuruki/Tsuzuruki_Augry.png",
 };
 static const DialogueLine kStage3Pre[]{
-	{ kSideRight, 0, L"？？？",    L"……。" },
-	{ kSideLeft,  0, L"博麗霊夢", L"……。" },
+	{ kSideRight, 0, L"？？？",    L"……" },
+	{ kSideLeft,  0, L"博麗霊夢", L"……" },
 	{ kSideRight, 0, L"？？？",    L"あっ。" },
-	{ kSideRight, 0, L"？？？",    L"あなた、どうして……。" },
+	{ kSideRight, 0, L"？？？",    L"あなた、どうして……" },
 	{ kSideRight, 1, L"？？？",    L"どうして私のカードをそんなに持ってるの！" },
 	{ kSideLeft,  0, L"博麗霊夢", L"あなたのカード？" },
 	{ kSideLeft,  0, L"博麗霊夢", L"で、これはどういうことなの？" },
@@ -1208,29 +1208,29 @@ static const DialogueLine kStage3Pre[]{
 	{ kSideLeft,  1, L"博麗霊夢", L"これは異変よ。みんな困ってるわ。" },
 	{ kSideRight, 1, L"綴木",      L"あなたたちだって私のカードを取ったでしょ？" },
 	{ kSideLeft,  1, L"博麗霊夢", L"それはあんたたちのせいでしょ。" },
-	{ kSideLeft,  0, L"博麗霊夢", L"それとこれとは別の話よ～。" },
-	{ kSideRight, 1, L"綴木",      L"うぅ……。" },
-	{ kSideRight, 1, L"綴木",      L"カードを……。" },
+	{ kSideLeft,  0, L"博麗霊夢", L"それとこれとは別の話よ～" },
+	{ kSideRight, 1, L"綴木",      L"うぅ……" },
+	{ kSideRight, 1, L"綴木",      L"カードを……" },
 	{ kSideRight, 1, L"綴木",      L"カードを返して！" },
 };
 static const DialogueLine kStage3Post[]{
-	{ kSideRight, 1, L"綴木",      L"痛い……。" },
-	{ kSideRight, 1, L"綴木",      L"実は私、けっこう強いと思ってたのに……。" },
+	{ kSideRight, 1, L"綴木",      L"痛い……" },
+	{ kSideRight, 1, L"綴木",      L"実は私、けっこう強いと思ってたのに……" },
 	{ kSideLeft,  1, L"博麗霊夢", L"余計な話はいいわ。先に行くわよ。" },
 	{ kSideLeft,  0, L"博麗霊夢", L"中にある物を壊せばいいのよね？" },
 	{ kSideRight, 1, L"綴木",      L"やめてよ！　せっかく作ったのに。" },
 	{ kSideLeft,  1, L"博麗霊夢", L"でも暑いのよ。" },
 	{ kSideLeft,  1, L"博麗霊夢", L"夏でもこれはおかしいでしょ。" },
-	{ kSideRight, 0, L"綴木",      L"仕方ないじゃない……。" },
-	{ kSideRight, 0, L"綴木",      L"「混沌」は熱いんだから……。" },
+	{ kSideRight, 0, L"綴木",      L"仕方ないじゃない……" },
+	{ kSideRight, 0, L"綴木",      L"「混沌」は熱いんだから……" },
 	{ kSideLeft,  0, L"博麗霊夢", L"じゃあ、壊しましょ～♪" },
-	{ kSideRight, 1, L"綴木",      L"それに……それに……。" },
+	{ kSideRight, 1, L"綴木",      L"それに……それに……" },
 	{ kSideRight, 0, L"綴木",      L"暑いのも悪くないでしょ？" },
 	{ kSideRight, 0, L"綴木",      L"毎日水遊びもできるし、海にも行ける。" },
 	{ kSideRight, 0, L"綴木",      L"楽しくスイカ割りもできる。" },
 	{ kSideRight, 0, L"綴木",      L"ずっと夏休みでいられるのよ！" },
 	{ kSideLeft,  1, L"博麗霊夢", L"話が長いわ。" },
-	{ kSideLeft,  0, L"博麗霊夢", L"無視しましょ～。" },
+	{ kSideLeft,  0, L"博麗霊夢", L"無視しましょ～" },
 };
 static const DialogueScript kStage3PreScript{
 	kReimuFiles, 2, kBoss3Files, 2, kStage3Pre,
@@ -1287,9 +1287,9 @@ static const DialogueScript kStage4PreScript{
 static const BossPhase kStage4BossPhases[]{
 	{ L"胎符「灼熱の鼓動」",                 14000, 78.0f,  600000, Stage4BossSpell1, kBossAuraHeartbeat },
 	{ L"卵符「万象を孕む器」",               17000, 70.0f,  700000, Stage4BossSpell2, kBossAuraPrismatic },
-	{ L"禁忌「六道の臍帯」",                 24000, 72.0f,  800000, Stage4BossSpell3, kBossAuraUmbilical },
-	{ L"零界「infinite;0」",                20000, 65.0f,  900000, Stage4BossSpell4, kBossAuraInfinity },
-	{ L"混沌「五つの未生」",                99999, 80.0f, 1100000, Stage4BossSpell5, kBossAuraInverted },
+	{ L"禁忌「六道の臍帯」",                 20000, 72.0f,  800000, Stage4BossSpell3, kBossAuraUmbilical },
+	{ L"零界「infinite;0」",                21000, 65.0f,  900000, Stage4BossSpell4, kBossAuraInfinity },
+	{ L"混沌「五つの未生」",                39999, 70.0f, 1100000, Stage4BossSpell5, kBossAuraInverted },
 	{ L"「混沌の温床　-万魔誕生-」",             1, 100.0f, 1500000, Stage4BossSpell6, kBossAuraApocalypse, true },
 };
 static const BossDef kStage4Boss{

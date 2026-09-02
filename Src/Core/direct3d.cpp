@@ -92,24 +92,13 @@ bool Direct3D_Initialize(HWND window_handle)
         return false;
     }
 
+
+    // createBackBuffer() 会自动设置正确的 Viewport
+    // 所以之前下面这段就不要了
     if (!createBackBuffer()) {
         Direct3D_Finalize();
         return false;
     }
-
-    static D3D11_VIEWPORT g_Viewport{};
-
-    g_Viewport.TopLeftX = 0.0f;
-    g_Viewport.TopLeftY = 0.0f;
-    g_Viewport.Width = (float)SCREEN_WIDTH;
-    g_Viewport.Height = (float)SCREEN_HEIGHT;
-    g_Viewport.MinDepth = 0.0f;
-    g_Viewport.MaxDepth = 1.0f;
-    //最后创建一个view 有效绘制区域
-    //MinDepth和MaxDepth是深度范围
-
-    // ビューポートの設定
-    g_pDeviceContext->RSSetViewports(1, &g_Viewport);
 
     return true;
 }
@@ -161,6 +150,40 @@ ID3D11Device* Direct3D_GetDevice()
 ID3D11DeviceContext* Direct3D_GetDeviceContext()
 {
     return g_pDeviceContext;
+}
+
+static void SetLetterboxViewport(unsigned int buffer_width, unsigned int buffer_height)
+{
+    const float logical_aspect = static_cast<float>(SCREEN_WIDTH) / static_cast<float>(SCREEN_HEIGHT);
+
+    const float buffer_aspect = static_cast<float>(buffer_width) / static_cast<float>(buffer_height);
+    // 这里是比例
+
+    float viewport_width;
+    float viewport_height;
+
+    if (buffer_aspect > logical_aspect) {
+        // 窗口更宽，左右留黑边
+        viewport_height = static_cast<float>(buffer_height);
+        viewport_width = viewport_height * logical_aspect;
+    }
+    else {
+        // 窗口更高，上下留黑边
+        viewport_width = static_cast<float>(buffer_width);
+        viewport_height = viewport_width / logical_aspect;
+    }
+
+    D3D11_VIEWPORT viewport{};
+    viewport.TopLeftX =
+        (static_cast<float>(buffer_width) - viewport_width) * 0.5f;
+    viewport.TopLeftY =
+        (static_cast<float>(buffer_height) - viewport_height) * 0.5f;
+    viewport.Width = viewport_width;
+    viewport.Height = viewport_height;
+    viewport.MinDepth = 0.0f;
+    viewport.MaxDepth = 1.0f;
+
+    g_pDeviceContext->RSSetViewports(1, &viewport);
 }
 
 
@@ -226,6 +249,10 @@ bool createBackBuffer() {
         MessageBox(NULL, "深度视图创建失败", "错误", MB_OK | MB_ICONERROR);
         return false;
     }
+
+    SetLetterboxViewport( backBufferDesc.Width, backBufferDesc.Height);
+    // 根据当前比例重算窗口
+
     return true;
 }
 
@@ -233,4 +260,38 @@ void releaseBackBuffer() {
     SAFE_RELEASE(g_pRenderTargetView);
     SAFE_RELEASE(g_pDepthStencilBuffer);
     SAFE_RELEASE(g_pDepthStencilView);
+}
+
+
+
+
+void Direct3D_Resize(unsigned int width, unsigned int height)
+{
+    // CreateWindow 时会先触发一次 WM_SIZE，
+    // 此时 Direct3D 可能还没有初始化。
+    if (!g_pSwapChain || !g_pDeviceContext ||
+        width == 0 || height == 0) {
+        return;
+    }
+
+    // 解除旧后备缓冲的绑定
+    g_pDeviceContext->OMSetRenderTargets(0, nullptr, nullptr);
+    releaseBackBuffer();
+    HRESULT hr = g_pSwapChain->ResizeBuffers(
+        0,
+        width,
+        height,
+        DXGI_FORMAT_UNKNOWN,
+        0);
+
+    if (FAILED(hr)) {
+        MessageBoxA(
+            nullptr,
+            "重置窗口错误-Resize Error",
+            "Direct3D Error",
+            MB_OK | MB_ICONERROR);
+        return;
+    }
+
+    createBackBuffer();
 }

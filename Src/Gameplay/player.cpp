@@ -325,6 +325,7 @@ static bool TryBomb() {
 
 	const XMFLOAT2 c = GamePlayer_GetCenter();
 	GameExplosion_Create(kPlayerExplosion, c.x - 64.0f, c.y - 64.0f);
+	GameExplosion_Create(kRedFX, c.x - 64.0f, c.y - 64.0f);
 
 	return true;
 }
@@ -525,8 +526,8 @@ void GamePlayer_Update(float delta_time)
 	if (InputKeyboard_IsTrigger(KK_P)) { // Trigger：一次一格，不连发
 		GamePlayer_AddPower(50);
 	}
-	// K无敌
-	if (InputKeyboard_IsTrigger(KK_K)) {
+	// F4 无敌（K 作为 X/Bomb 的备用键）
+	if (InputKeyboard_IsTrigger(KK_F4)) {
 		g_InvincibleTimer = 9999.0f;    // 无限无敌，调弹幕时不会被打断
 	}
 #endif

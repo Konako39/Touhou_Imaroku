@@ -5,7 +5,8 @@ enum ExplosionType
 	kEnemyExplosion = 0,
 	kPlayerExplosion = 1,
 	kDanmakuSpawnExplosion = 2,
-	kExplosionMax = 3,
+	kRedFX = 3,
+	kExplosionMax = 4,
 };
 
 void GameExplosion_Initialize();

@@ -27,4 +27,7 @@ ID3D11DeviceContext* Direct3D_GetDeviceContext();
 void releaseBackBuffer();
 bool createBackBuffer();
 
+void Direct3D_Resize( unsigned int width, unsigned int height);
+// 用于重置当前的分辨率 适应窗口缩放
+
 #endif

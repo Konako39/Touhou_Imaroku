@@ -32,7 +32,7 @@ static constexpr float kLabelH = 26.0f;     // 标签字高
 static constexpr float kNumH = 30.0f;     // 数字字高
 
 // 本局最高分
-static long long g_HiScore{ 100000 };
+static long long g_HiScore{ 000000 };
 
 // 关卡标题演出
 static const wchar_t* g_TitleNo{ nullptr };

@@ -302,6 +302,9 @@
     <ClInclude Include="Src\Scene\cg_scene.h">
       <Filter>Src\Scene</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Main\resource.h">
+      <Filter>Src\Main</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Assets\Shaders\shader_pixel_2d.hlsl">
@@ -310,5 +313,13 @@
     <FxCompile Include="Assets\Shaders\shader_vertex_2d.hlsl">
       <Filter>Assets\Shaders</Filter>
     </FxCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="Src\Main\Touhou_Imaroku.rc">
+      <Filter>Src\Main</Filter>
+    </ResourceCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="README.md" />
   </ItemGroup>
 </Project>

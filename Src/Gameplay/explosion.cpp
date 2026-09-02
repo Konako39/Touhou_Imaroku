@@ -1,9 +1,5 @@
 //=============================================================================
 // explosion.cpp —— 爆炸特效（序列帧）
-// 谁调用：
-//   GameEnemy_CollideOverlap → GameExplosion_Create
-//   Game_Update / Draw → Update / Draw
-// 内部再调用：FlipBookAnimation_*（切图动画）
 //=============================================================================
 #include "explosion.h"
 #include "animationFlip.h"
@@ -36,19 +32,21 @@ static constexpr int kExplosionPoolMax{ 8192 };
 static Explosion g_Explosions[kExplosionPoolMax]{};
 static int g_Count{};
 static int g_TextureIds[kExplosionMax]{
-	TEXTURE_INVALID_ID, TEXTURE_INVALID_ID, TEXTURE_INVALID_ID
+	TEXTURE_INVALID_ID, TEXTURE_INVALID_ID, TEXTURE_INVALID_ID, TEXTURE_INVALID_ID
 };
 
 static constexpr ExplosionInfo kInfo[kExplosionMax]{
 	{ 64, 64, 14, 14, 0.02f, 0, 128.0f },
 	{ 64, 64, 14, 14, 0.02f, 0, 128.0f },
 	{ 64, 64, 12, 12, 0.03f, 5,  64.0f },
+	{ 64, 64, 14, 14, 0.03f, 7, 128.0f },
 };
 
 static const wchar_t* kTextureFiles[kExplosionMax]{
 	L"Assets/Images/BoomFX.png",
 	L"Assets/Images/BoomFX.png",
 	L"Assets/Images/Dan.png",
+	L"Assets/Images/FX.png"
 };
 
 void GameExplosion_Initialize()
