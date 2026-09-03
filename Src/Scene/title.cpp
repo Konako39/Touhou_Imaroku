@@ -344,7 +344,7 @@ void Title_Draw()
 			32.0f, XMFLOAT4{ 1.0f, 0.95f, 0.62f, 1.0f });
 
 		constexpr float kTutorialPanelY{ kHiScorePanelY + 68.0f };
-		constexpr float kTutorialPanelW{ kMenuW + 320.0f };
+		constexpr float kTutorialPanelW{ kMenuW + 380.0f };
 		constexpr float kTutorialPanelH{ 104.0f };
 		constexpr float kTutorialFontH{ 25.0f };
 		constexpr float kTutorialTextY{ kTutorialPanelY + 14.0f };
@@ -354,10 +354,10 @@ void Title_Draw()
 			kMenuX - 78.0f, kTutorialPanelY,
 			kTutorialPanelW, kTutorialPanelH,
 			XMFLOAT4{ 0.10f, 0.012f, 0.022f, 0.72f });
-		Font_Draw(L"操作説明：移動：WASD 攻撃J Bomb：K 特殊スキル：L ",
+		Font_Draw(L"操作説明：移動:WASD 低速移動:Shift 攻撃:J Bomb:K 特殊スキル:L  ",
 			kMenuX - 30.0f, kTutorialTextY,
 			kTutorialFontH, XMFLOAT4{ 0.96f, 0.82f, 0.84f, 1.0f });
-		Font_Draw(L"操作説明：移動：↑↓←→ 攻撃Z Bomb：X 特殊スキル：C ",
+		Font_Draw(L"操作説明：移動:↑↓←→ 低速移動:Shift 攻撃:Z Bomb:X 特殊スキル:C ",
 			kMenuX - 30.0f, kTutorialTextY + kTutorialLineH,
 			kTutorialFontH, XMFLOAT4{ 0.96f, 0.82f, 0.84f, 1.0f });
 

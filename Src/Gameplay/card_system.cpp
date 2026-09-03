@@ -1,9 +1,7 @@
 #include "card_system.h"
 #include "textureManager.h"
 #include <algorithm>     // std::clamp
-#include <array>
 #include <random>  // std::mt19937 随机数
-#include <utility> // std::swap 用来局部洗牌
 #include "player.h"
 #include <cmath>
 #include "sprite.h"
@@ -103,6 +101,28 @@ static float g_ChoiceAnim{};
 static std::mt19937 g_Rng{ std::random_device{}() };
 // 随机引擎
 
+static CardId g_CardDeck[kCardCount]{};
+// 创建并洗烂一副卡
+static int g_CardDeckCount{};
+static int g_CardDeckCursor{};
+// 从第几张开始拿牌
+
+// 把当前没有获得的卡装进牌库并洗一次。
+// 之后只会按顺序发牌，所有能力卡出现之前不会再次出现。
+static void ShuffleCardDeck()
+{
+	g_CardDeckCount = 0;
+	for (int i = 0; i < kCardCount; ++i) {
+		if (!g_Active[i]) {
+			g_CardDeck[g_CardDeckCount++] = static_cast<CardId>(i);
+		}
+	}
+
+	std::shuffle(g_CardDeck, g_CardDeck + g_CardDeckCount, g_Rng);
+	// 打乱
+	g_CardDeckCursor = 0;
+}
+
 
 static const CardDefinition kDefinitions[kCardCount]{
 	{ L"追尾",         L"自機弾が追尾、最終ダメージは50%",           L"Assets/Images/card/card_homing.png",          false }, // 1 追踪
@@ -159,6 +179,8 @@ void Card_ResetRun()
 {
 	for (int i = 0; i < kCardCount; ++i) g_Active[i] = false; 
 	// 清除上一局能力
+	ShuffleCardDeck();
+	// 新局只洗这一次，之后从牌库顶部依次发牌
 	g_PendingCount = 0;
 	// 上一局没抽完的卡也重置
 	g_ChoiceCount = 0;
@@ -243,36 +265,21 @@ int Card_GetTextureId(CardId id) // 通过编号取卡面
 }
 
 void Card_BeginChoice()
-// 每消费一张 pending 都会重新发牌
+// 每消费一张 pending，就从已经洗好的牌库继续发三张
 {
-	CardId pool[kCardCount]{};
-	// 栈上的临时候选池，函数结束自动释放
-	int pool_count = 0;
-	for (int i = 0; i < kCardCount; ++i) {
-		const CardId id = static_cast<CardId>(i); 
-		//对应上数组编号
-		if (Card_Has(id)) continue;
-		// 已经拥有的能力不重复出现
-		pool[pool_count++] = id;
-		// 未拥有的卡加入候选池
-	}
-
 	for (int i = 0; i < 3; ++i) g_Choices[i] = kCardNone;
-	g_ChoiceCount = std::min(3, pool_count);
-	// 正常是三张，池快空时允许不足
+	g_ChoiceCount = 0;
 	g_ChoiceCursor = 0; // 每轮从左边第一张开始
 	g_ChoiceAnim = 0.0f; // 三张卡重新从底部升起
 
-	for (int i = 0; i < g_ChoiceCount; ++i) {
-		std::uniform_int_distribution<int> pick(i, pool_count - 1);
-		// 从尚未选过的尾部抽 uniform_int_distribution随机整数分布
-		const int chosen = pick(g_Rng);
-		// 选中一个随机位置
+	if (g_CardDeckCursor >= g_CardDeckCount) {
+		ShuffleCardDeck();
+	}
 
-		std::swap(pool[i], pool[chosen]);
-		// 抽中的搬到前面，交换，其i在循环的同时+1了，同轮便不会重复
-		// 实现局部洗牌，前面的是候选池里随机的
-		g_Choices[i] = pool[i];
+	while (g_ChoiceCount < 3 && g_CardDeckCursor < g_CardDeckCount) {
+		const CardId id = g_CardDeck[g_CardDeckCursor++];
+		if (Card_Has(id)) continue;
+		g_Choices[g_ChoiceCount++] = id;
 	}
 
 	if (g_ChoiceCount == 0) g_PendingCount = 0; // 全有后丢弃多余抽取次数
